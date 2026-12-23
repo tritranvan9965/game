@@ -21,6 +21,8 @@ interface TitleScreenProps {
   onOpenArchive: () => void;
   onOpenSettings: () => void;
   onOpenCredits: () => void;
+  accountName: string | null;
+  onOpenAccount: () => void;
   onLeaveStreet: () => void;
   onOpenDeviceModal?: () => void;
 }
@@ -43,6 +45,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenArchive,
   onOpenSettings,
   onOpenCredits,
+  accountName,
+  onOpenAccount,
   onLeaveStreet,
   onOpenDeviceModal,
 }) => {
@@ -153,6 +157,18 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </button>
 
           <div className="grid grid-cols-2 gap-x-4 pt-2">
+            <button
+              type="button"
+              onMouseEnter={hoverCue}
+              onClick={() => {
+                soundEngine.unlock();
+                soundEngine.playUiClick();
+                onOpenAccount();
+              }}
+              className="col-span-2 py-1.5 text-left text-sm text-[#D49B42] hover:underline underline-offset-4 decoration-[#B8251E] decoration-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
+            >
+              {accountName ? `Tài Khoản: ${accountName}` : 'Đăng Nhập / Đăng Ký'}
+            </button>
             <button
               type="button"
               onMouseEnter={hoverCue}

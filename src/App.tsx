@@ -23,6 +23,20 @@ import { TitleScreen } from './components/TitleScreen';
 import { getChapterHistory } from './data/chapterHistory';
 import { ROOMS } from './data/chapters';
 import { setLang, tr } from './i18n';
+import { AccountModal } from './components/AccountModal';
+import {
+  ApiError,
+  Progress,
+  Session,
+  loadSession,
+  login,
+  logout,
+  mergeArchive,
+  mergeSaves,
+  register,
+  storeSession,
+  syncProgress,
+} from './cloud/account';
 import { ENCOUNTERS } from './data/encounters';
 import {
   createNewGameState,
@@ -181,7 +195,7 @@ export default function App() {
   } | null>(null);
 
   const [activeModal, setActiveModal] = useState<
-    'none' | 'archive' | 'settings' | 'inventory' | 'save' | 'load' | 'credits' | 'route_map'
+    'none' | 'archive' | 'settings' | 'inventory' | 'save' | 'load' | 'credits' | 'route_map' | 'account'
   >('none');
 
   const [deviceModalOpen, setDeviceModalOpen] = useState(!isAutostart);
@@ -190,6 +204,76 @@ export default function App() {
   >('none');
   const [sceneFadeKey, setSceneFadeKey] = useState(0);
   const [sceneFadeVisible, setSceneFadeVisible] = useState(false);
+
+  // ===== Tài khoản: đồng bộ tiến trình với Cloudflare =====
+  const [session, setSession] = useState(() => loadSession());
+  const [syncStatus, setSyncStatus] = useState('');
+  const progressRef = useRef({ saves: saveSlots, archive: globalArchive });
+  progressRef.current = { saves: saveSlots, archive: globalArchive };
+
+  const applyProgress = useCallback((remote: Progress) => {
+    const saves = mergeSaves(progressRef.current.saves, remote.saves);
+    const archive = mergeArchive(progressRef.current.archive, remote.archive);
+    progressRef.current = { saves, archive };
+    setSaveSlots(saves);
+    setGlobalArchive(archive);
+    try {
+      localStorage.setItem(STORAGE_SAVES_KEY, JSON.stringify(saves));
+      localStorage.setItem(STORAGE_ARCHIVE_KEY, JSON.stringify(archive));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const pushProgress = useCallback(
+    async (who: Session) => {
+      try {
+        applyProgress(await syncProgress(who, progressRef.current));
+        setSyncStatus('Tiến trình đã được lưu vào tài khoản.');
+      } catch (e) {
+        if (e instanceof ApiError && e.code === 'expired') {
+          storeSession(null);
+          setSession(null);
+        }
+        setSyncStatus(e instanceof Error ? e.message : String(e));
+        throw e;
+      }
+    },
+    [applyProgress]
+  );
+
+  // Gửi lên máy chủ sau mỗi thay đổi (chờ 1,5 giây để gom lại)
+  useEffect(() => {
+    if (!session) return;
+    const timer = window.setTimeout(() => void pushProgress(session).catch(() => {}), 1500);
+    return () => window.clearTimeout(timer);
+  }, [session, saveSlots, globalArchive, pushProgress]);
+
+  const handleAccountSubmit = async (mode: 'login' | 'register', username: string, password: string) => {
+    const who = await (mode === 'login' ? login : register)(username, password);
+    storeSession(who);
+    setSession(who);
+    await pushProgress(who).catch(() => {});
+  };
+
+  const handleLogout = async () => {
+    if (!session) return;
+    // Lưu lần cuối trước; lỗi mạng thì dừng lại để không mất tiến trình
+    await pushProgress(session);
+    await logout(session).catch(() => {});
+    storeSession(null);
+    setSession(null);
+    try {
+      localStorage.removeItem(STORAGE_SAVES_KEY);
+      localStorage.removeItem(STORAGE_ARCHIVE_KEY);
+    } catch {
+      // ignore
+    }
+    setSaveSlots(loadSaveSlots());
+    setGlobalArchive(loadGlobalArchive());
+    setGameState(createNewGameState('Minh', 'nam'));
+    setCheckpointState(createNewGameState('Minh', 'nam'));
+  };
 
   const livePlayerPosRef = useRef<Point>({ ...gameState.playerPos });
   const minimapCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -1127,8 +1211,20 @@ export default function App() {
           onOpenArchive={() => setActiveModal('archive')}
           onOpenSettings={() => setActiveModal('settings')}
           onOpenCredits={() => setActiveModal('credits')}
+          accountName={session?.username ?? null}
+          onOpenAccount={() => setActiveModal('account')}
           onLeaveStreet={() => showToast('Đêm Hà Nội vẫn còn chờ bước chân bạn quay lại.')}
           onOpenDeviceModal={() => setDeviceModalOpen(true)}
+        />
+      )}
+
+      {activeModal === 'account' && (
+        <AccountModal
+          username={session?.username ?? null}
+          status={syncStatus}
+          onSubmit={handleAccountSubmit}
+          onLogout={handleLogout}
+          onClose={() => setActiveModal('none')}
         />
       )}
 

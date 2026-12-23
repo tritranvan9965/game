@@ -1,0 +1,8 @@
+name = "ngon-lua-api"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ngon-lua"
+database_id = "045b842b-0546-43a3-bd73-901c663ee1ca"
