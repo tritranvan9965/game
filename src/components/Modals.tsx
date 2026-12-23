@@ -23,7 +23,7 @@ export const PrologueOverlay: React.FC<{
 
   return (
     <div className="fixed inset-0 z-40 bg-[#0B0A09] flex items-center justify-center p-6">
-      <div className="w-full max-w-2xl ink-panel p-6 sm:p-10 text-[#EAE2D0]">
+      <div className="w-full max-w-2xl h-fit my-auto ink-panel p-6 sm:p-10 text-[#EAE2D0]">
         {page === 0 ? (
           <>
             <div className="text-xs font-mono-tabular uppercase tracking-[0.2em] text-[#D49B42] mb-3">
@@ -77,7 +77,7 @@ export const PrologueOverlay: React.FC<{
               </div>
               <div className="border border-[#EAE2D0]/20 p-3.5 bg-[#161412]">
                 <div className="font-mono-tabular text-[#D49B42] text-xs mb-1">Esc (Tạm dừng) · M · C · I</div>
-                <div>Mở menu Tạm dừng để vào Lộ trình, Ký ức (Tư liệu) và Túi vải gai (hoặc dùng phím tắt M, C, I).</div>
+                <div>Nút Lộ trình ở góc trên bên phải; menu Tạm dừng có Ký ức (Tư liệu) và Túi vải gai (hoặc dùng phím tắt M, C, I).</div>
               </div>
             </div>
             <div className="flex justify-between items-center">
@@ -610,14 +610,7 @@ export const PauseModal: React.FC<{
           <button type="button" onClick={onResume} className="px-4 py-2.5 bg-[#B8251E] text-sm font-semibold hover:bg-[#D6342A]">
             Tiếp Tục Chơi
           </button>
-          <div className="grid grid-cols-3 gap-1.5">
-            <button
-              type="button"
-              onClick={onOpenRouteMap}
-              className="px-2 py-2 border border-[#D49B42]/55 bg-[#191612] text-xs text-[#E8C547] hover:bg-[#D49B42]/15"
-            >
-              Lộ trình [M]
-            </button>
+          <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
               onClick={onOpenArchive}
@@ -752,14 +745,24 @@ export const CreditsModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
 );
 
 // 9. ENDING SUMMARY OVERLAY (2/9/1945)
+/** Lời rủ quay lại tìm chi tiết ẩn, chọn theo số đã tìm được. */
+export function secretHint(found: number, total = 34): string {
+  const left = total - found;
+  if (left <= 0) return `Bạn đã tìm đủ ${total}/${total} chi tiết ẩn. Không góc phố nào giấu được bạn. Hãy rủ bạn bè cùng chơi và kể cho họ nghe những điều bạn đã thấy!`;
+  if (found === 0) return `Bạn chưa phát hiện chi tiết ẩn nào. Phố cũ còn ${total} câu chuyện đang chờ: hãy quay lại, đi chậm hơn và thử chạm vào những góc tối.`;
+  if (found < total / 3) return `Bạn mới chạm tới vài mảnh ký ức. Còn ${left} chi tiết ẩn: hãy trò chuyện với nhiều người hơn và rẽ vào những ngõ cụt.`;
+  if (found < (total * 2) / 3) return `Bạn đã đi được nửa chặng đường. Còn ${left} chi tiết ẩn: thử các lựa chọn khác trong hội thoại và ghé lại những nơi đã đi qua.`;
+  return `Chỉ còn ${left} chi tiết ẩn nữa là trọn vẹn. Hãy dạo lại phố phường một lần nữa, bạn đã rất gần rồi!`;
+}
+
 export const EndingOverlay: React.FC<{
   gameState: GameStateSnapshot;
   onPlayAgain: () => void;
   onFreeRoam?: () => void;
   onReturnTitle: () => void;
 }> = ({ gameState, onPlayAgain, onFreeRoam, onReturnTitle }) => (
-  <div role="dialog" aria-label="Kết thúc hành trình" className="fixed inset-0 z-50 bg-[#0B0A09] flex items-center justify-center p-5 overflow-y-auto">
-    <div className="w-full max-w-2xl ink-panel p-6 sm:p-10 text-[#EAE2D0]">
+  <div role="dialog" aria-label="Kết thúc hành trình" className="fixed inset-0 z-50 bg-[#0B0A09] flex justify-center p-5 overflow-y-auto">
+    <div className="w-full max-w-2xl h-fit my-auto ink-panel p-6 sm:p-10 text-[#EAE2D0]">
       <div className="text-xs font-mono-tabular uppercase tracking-[0.22em] text-[#D49B42] mb-2">
         Quảng Trường Ba Đình · 2/9/1945
       </div>
@@ -799,6 +802,10 @@ export const EndingOverlay: React.FC<{
           <div className="text-xs text-[#9E9382] mt-1">Lần thất bại</div>
         </div>
       </div>
+
+      <p className="mb-6 border-l-4 border-[#D49B42] bg-[#171411] px-3 py-2.5 text-sm leading-relaxed text-[#E8C547]">
+        {secretHint(gameState.foundSecrets.length)}
+      </p>
 
       <div className="flex flex-wrap justify-between items-center gap-3">
         <button

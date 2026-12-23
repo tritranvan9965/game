@@ -264,6 +264,22 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
               <button
                 type="button"
                 tabIndex={-1}
+                aria-label="Lộ trình (M)"
+                title="Lộ trình [M]"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  soundEngine.playUiClick();
+                  tapKey('KeyM');
+                }}
+                className="flex items-center justify-center gap-1.5 px-2.5 py-2 bg-[#0B0A09]/70 text-xs text-[#EAE2D0] hover:text-[#E8C547] shrink-0"
+              >
+                <MapIcon className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">Lộ trình</span>
+              </button>
+
+              <button
+                type="button"
+                tabIndex={-1}
                 aria-label="Đọc báo (B)"
                 title="Đọc báo (B)"
                 onClick={(e) => {
@@ -299,7 +315,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 type="button"
                 tabIndex={-1}
                 aria-label="Tạm dừng (Esc)"
-                title="Tạm dừng [Esc] — Lộ trình, Ký ức, Túi vải"
+                title="Tạm dừng [Esc] — Ký ức, Túi vải"
                 onClick={(e) => {
                   e.currentTarget.blur();
                   soundEngine.playUiClick();
