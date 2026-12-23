@@ -23,7 +23,6 @@ interface TitleScreenProps {
   accountName: string | null;
   onOpenAccount: () => void;
   onLeaveStreet: () => void;
-  onOpenDeviceModal?: () => void;
 }
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
@@ -47,7 +46,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   accountName,
   onOpenAccount,
   onLeaveStreet,
-  onOpenDeviceModal,
 }) => {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -192,20 +190,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             >
               Thiết Lập
             </button>
-            {onOpenDeviceModal && (
-              <button
-                type="button"
-                onMouseEnter={hoverCue}
-                onClick={() => {
-                  soundEngine.unlock();
-                  soundEngine.playUiClick();
-                  onOpenDeviceModal();
-                }}
-                className="py-1.5 text-left text-sm text-[#EAE2D0]/80 hover:text-[#EAE2D0] hover:underline underline-offset-4 decoration-[#B8251E] decoration-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
-              >
-                Thiết Bị: {isTouchControls ? 'Cảm ứng' : 'PC'}
-              </button>
-            )}
             <button
               type="button"
               onMouseEnter={hoverCue}

@@ -271,7 +271,7 @@ export const SettingsModal: React.FC<{
                       : 'border-[#2C241B]/40'
                   }`}
                 >
-                  {settings.touchControlsEnabled ? 'Luôn Bật' : 'Tự Động (Mobile)'}
+                  {settings.touchControlsEnabled ? 'Đang Bật' : 'Đang Tắt'}
                 </button>
               </div>
 

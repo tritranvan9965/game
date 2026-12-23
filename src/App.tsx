@@ -3,7 +3,6 @@ import { soundEngine } from './audio/soundEngine';
 import { ActivePromptTarget, CanvasStage } from './components/CanvasStage';
 import { ChapterHistoryModal } from './components/ChapterHistoryModal';
 import { CinematicSequence, CinematicSequenceId } from './components/CinematicSequence';
-import { DeviceSelectionModal } from './components/DeviceSelectionModal';
 import { EncounterBox } from './components/EncounterBox';
 import { HudOverlay } from './components/HudOverlay';
 import { RotatePrompt, PORTRAIT_TOUCH, enterLandscape } from './components/RotatePrompt';
@@ -62,6 +61,9 @@ import {
   SettingsState,
 } from './types/game';
 
+/** Điện thoại, máy tính bảng: màn hình chạm là con trỏ chính. */
+const isTouchDevice = () => window.matchMedia('(pointer: coarse)').matches;
+
 const STORAGE_SETTINGS_KEY = 'nldt_settings_v1';
 const STORAGE_SAVES_KEY = 'nldt_saves_v1';
 const STORAGE_ARCHIVE_KEY = 'nldt_archive_v1';
@@ -77,8 +79,8 @@ interface DefeatReason {
 function loadSettings(): SettingsState {
   try {
     const raw = localStorage.getItem(STORAGE_SETTINGS_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
-    const merged = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    if (!raw) return { ...DEFAULT_SETTINGS, touchControlsEnabled: isTouchDevice() };
+    const merged = { ...DEFAULT_SETTINGS, ...JSON.parse(raw), touchControlsEnabled: isTouchDevice() };
     const safeGamma =
       typeof merged.nightGamma === 'number' && Number.isFinite(merged.nightGamma)
         ? Math.min(1.25, Math.max(0.55, merged.nightGamma))
@@ -190,7 +192,6 @@ export default function App() {
     'none' | 'archive' | 'settings' | 'inventory' | 'save' | 'load' | 'credits' | 'route_map' | 'account'
   >('none');
 
-  const [deviceModalOpen, setDeviceModalOpen] = useState(!isAutostart);
   const [introPhase, setIntroPhase] = useState<
     'none' | 'zooming_window' | 'blackout' | 'brighten_zoom_character'
   >('none');
@@ -422,6 +423,16 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [newsReady]);
 
+  // Mở một nhiệm vụ ẩn là đã nhận, thanh góc trái sẽ theo dõi
+  useEffect(() => {
+    if (!activeEncounterId?.startsWith('enc_sq_')) return;
+    setGameState((prev) =>
+      prev.foundSideQuests?.includes(activeEncounterId)
+        ? prev
+        : { ...prev, foundSideQuests: [...(prev.foundSideQuests ?? []), activeEncounterId] }
+    );
+  }, [activeEncounterId]);
+
   // Global keyboard shortcuts (C, I, Esc, P)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -479,7 +490,7 @@ export default function App() {
     setTeleportNonce((n) => n + 1);
     setActiveEncounterId(null);
     setActiveModal('none');
-    setDeviceModalOpen(false);
+    if (isTouchDevice()) void enterLandscape();
     setDefeatReason(null);
 
     if (isAutostart) {
@@ -861,14 +872,6 @@ export default function App() {
         return;
       }
 
-      if (choice.triggersNoiseAlert) {
-        soundEngine.playAlertCaught();
-        setNoiseAlertNonce((n) => n + 1);
-        setActiveEncounterId(null);
-        showToast(choice.triggersNoiseAlert, 4800);
-        return;
-      }
-
       setGameState((prev) => {
         let nextDocs = prev.unlockedDocs;
         if (choice.unlockDocs) {
@@ -1000,6 +1003,14 @@ export default function App() {
 
         return updated;
       });
+
+      // Áp dụng kết quả trước rồi mới báo động, để phần thưởng không bị mất
+      if (choice.triggersNoiseAlert) {
+        soundEngine.playAlertCaught();
+        setNoiseAlertNonce((n) => n + 1);
+        setActiveEncounterId(null);
+        showToast(choice.triggersNoiseAlert, 4800);
+      }
     },
     [activeEncounterId, handleTriggerDefeat, showToast]
   );
@@ -1217,18 +1228,20 @@ export default function App() {
           gameState={gameState}
           isTouchControls={settings.touchControlsEnabled}
           introPhase={introPhase}
-          disabledHotkeys={deviceModalOpen || activeModal !== 'none'}
+          disabledHotkeys={activeModal !== 'none'}
           onNameChange={setDraftName}
           onGenderChange={setDraftGender}
           onNewGame={handleStartNewGame}
-          onOpenContinue={() => setActiveModal('load')}
+          onOpenContinue={() => {
+            if (isTouchDevice()) void enterLandscape();
+            setActiveModal('load');
+          }}
           onOpenArchive={() => setActiveModal('archive')}
           onOpenSettings={() => setActiveModal('settings')}
           onOpenCredits={() => setActiveModal('credits')}
           accountName={session?.username ?? null}
           onOpenAccount={() => setActiveModal('account')}
           onLeaveStreet={() => showToast('Đêm Hà Nội vẫn còn chờ bước chân bạn quay lại.')}
-          onOpenDeviceModal={() => setDeviceModalOpen(true)}
         />
       )}
 
@@ -1241,24 +1254,6 @@ export default function App() {
           onClose={() => setActiveModal('none')}
         />
       )}
-
-      {/* Device Selection Prompt on First Open */}
-      <DeviceSelectionModal
-        isOpen={deviceModalOpen}
-        currentChoice={settings.touchControlsEnabled ? 'mobile' : 'pc'}
-        onSelect={(choice) => {
-          setSettings((prev) => ({ ...prev, touchControlsEnabled: choice === 'mobile' }));
-          setDeviceModalOpen(false);
-          if (choice === 'mobile') void enterLandscape();
-          showToast(
-            choice === 'mobile'
-              ? 'Đã bật chế độ Cảm ứng kèm cần điều khiển ảo (Joystick).'
-              : 'Đã bật chế độ Máy tính (Bàn phím & Chuột, ẩn joystick).',
-            3200
-          );
-        }}
-        onClose={screenState === 'title' ? () => setDeviceModalOpen(false) : undefined}
-      />
 
       {/* Prologue (9/3/1945 & Controls) */}
       {screenState === 'prologue' && (

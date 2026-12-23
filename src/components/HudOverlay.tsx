@@ -1,3 +1,4 @@
+import { SideQuestBar, useFreshQuests } from './SideQuestBar';
 import React, { useEffect, useRef, useState } from 'react';
 import { Backpack, BookOpen, Map as MapIcon, Pause, SkipForward, Newspaper } from 'lucide-react';
 import {
@@ -19,8 +20,6 @@ const tapKey = (code: string) => {
   sendKey('keydown', code);
   sendKey('keyup', code);
 };
-const isTouchViewport = () =>
-  window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches;
 
 interface HudOverlayProps {
   room: RoomDef;
@@ -65,7 +64,6 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
 }) => {
   const joyRef = useRef<HTMLDivElement | null>(null);
   const [knobOffset, setKnobOffset] = useState<Point>({ x: 0, y: 0 });
-  const [isMobileViewport, setIsMobileViewport] = useState(isTouchViewport);
   const [sneaking, setSneaking] = useState(false);
   const [joyRunning, setJoyRunning] = useState(false);
 
@@ -102,13 +100,8 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
     (o) => !dismissedIds.includes(o.id) && (!o.completed || fadingIds.includes(o.id))
   );
 
-  useEffect(() => {
-    const onResize = () => setIsMobileViewport(isTouchViewport());
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-
-  const showTouch = settings.touchControlsEnabled || isMobileViewport;
+  const showTouch = settings.touchControlsEnabled;
+  const freshQuests = useFreshQuests(gameState, encounterOpen);
 
   // Sneak is a toggle holding Ctrl; dragging the joystick past its ring holds Shift
   useEffect(() => {
@@ -252,6 +245,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
               </span>
               {gameState.flags.tookLeafletsCh1 && <span>Truyền đơn {gameState.leafletsRemaining}</span>}
             </div>
+            <SideQuestBar gameState={gameState} fresh={freshQuests} />
           </div>
 
           {/* Top-Right Compact Controls (Lộ trình / Ký ức / Túi vải tucked cleanly inside Pause Menu) */}

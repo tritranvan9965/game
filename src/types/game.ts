@@ -322,6 +322,8 @@ export interface GameStateSnapshot {
   freeRoamMode?: boolean;
   /** Các số báo đã đọc (theo địa điểm) */
   readNews?: RoomId[];
+  /** Nhiệm vụ ẩn đã tìm thấy */
+  foundSideQuests?: string[];
   lastSaveLabel: string;
   updatedAt: number;
 }

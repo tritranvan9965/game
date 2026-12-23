@@ -49,6 +49,9 @@ export const DeclarationPlayer: React.FC = () => {
         <a href={AUDIO_PAGE} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#E8C547]">
           Nguồn bản thu: Cổng Thông tin Chính phủ, qua Wikimedia Commons
         </a>
+        <a href={PHOTOS[index].page} target="_blank" rel="noopener noreferrer" className="block mt-1.5 underline underline-offset-2 hover:text-[#E8C547]">
+          Ảnh đang hiện: phạm vi công cộng · Wikimedia Commons
+        </a>
       </StarNote>
       <audio
         ref={audioRef}
