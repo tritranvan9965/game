@@ -1,4 +1,5 @@
 import { burst, drawFigure, drawTank, gait, Particle, stepParticles, TANK_RETREAT_SECONDS } from '../engine/figures';
+import { drawSprite, spriteForProp } from '../engine/sprites';
 import { drawCharacter, drawObject, fillTile, getTexture } from '../engine/texturePack';
 import React, { useEffect, useRef } from 'react';
 import {
@@ -1441,7 +1442,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             }
           } else {
             const talking = isNear && dist(playerPosRef.current, { x: cx, y: cy }) < 90;
-            drawFigure(
+            const sprite = spriteForProp(prop.id, st.gender);
+            if (!sprite || !drawSprite(ctx, sprite, cx + emo.dx, cy + emo.dy, { t: timeSec, seed: cx * 0.05, wave: talking })) drawFigure(
               ctx,
               cx + emo.dx,
               cy + emo.dy,

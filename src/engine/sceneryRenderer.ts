@@ -1,4 +1,5 @@
 import { drawFigure, gait } from './figures';
+import { drawSprite, spriteForAmbient } from './sprites';
 import { drawCharacter, drawScenery } from './texturePack';
 import { AmbientNpcDef, GuardPatrol, InteractableProp, NpcEmotion, Point, RoomDef, SceneryPropDef } from '../types/game';
 
@@ -354,7 +355,8 @@ export function drawAmbientNpc(
     const step = gait(def.id, pos.x, pos.y);
     const t = opts?.timeSec ?? 0;
     const seed = opts?.phase ?? 0;
-    drawFigure(
+    const sprite = spriteForAmbient(def.id, def.label, def.role);
+    if (!sprite || !drawSprite(ctx, sprite, pos.x + dx, pos.y + emo.dy, { t, seed, moving: step.moving, phase: step.phase, wave: Boolean(opts?.isChatting) })) drawFigure(
       ctx,
       pos.x + dx,
       pos.y + emo.dy,

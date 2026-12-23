@@ -1,4 +1,5 @@
 import { useTexture } from '../engine/texturePack';
+import { spriteForPortrait, spriteUrl } from '../engine/sprites';
 import React from 'react';
 import { InventoryItem, PortraitId, PortraitMood } from '../types/game';
 
@@ -380,8 +381,18 @@ const DrawnItemSketch: React.FC<{ sketchType: InventoryItem['sketchType'] }> = (
 
 export const PortraitArt: React.FC<PortraitProps> = (props) => {
   const skin = useTexture(`portraits/${props.portrait}`);
+  const sprite = spriteForPortrait(props.portrait, props.gender);
   return skin ? (
     <img key={props.portrait} src={skin.src} alt="" className={`w-full h-full object-cover bg-[#13110F] ${props.isSpeaking ? 'animate-portrait-speaking' : 'animate-portrait-calm'}`} />
+  ) : sprite ? (
+    <div className="w-full h-full bg-[#4A3F33] overflow-hidden flex items-end justify-center">
+      <img
+        key={sprite}
+        src={spriteUrl(sprite)}
+        alt=""
+        className={`w-full h-full object-contain ${props.isSpeaking ? 'animate-portrait-speaking' : 'animate-portrait-calm'}`}
+      />
+    </div>
   ) : (
     <DrawnPortrait {...props} />
   );
