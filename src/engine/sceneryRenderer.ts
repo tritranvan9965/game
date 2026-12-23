@@ -1,4 +1,4 @@
-import { drawFigure, gait } from './figures';
+import { drawFigure, drawStarFlag, gait } from './figures';
 import { drawSprite, spriteForAmbient } from './sprites';
 import { drawCharacter, drawScenery } from './texturePack';
 import { AmbientNpcDef, GuardPatrol, InteractableProp, NpcEmotion, Point, RoomDef, SceneryPropDef } from '../types/game';
@@ -358,7 +358,7 @@ export function drawAmbientNpc(
     const t = opts?.timeSec ?? 0;
     const seed = opts?.phase ?? 0;
     const sprite = spriteForAmbient(def.id, def.label, def.role);
-    if (!sprite || !drawSprite(ctx, sprite, pos.x + dx, pos.y + emo.dy, { t, seed, moving: step.moving, phase: step.phase, wave: Boolean(opts?.isChatting) })) drawFigure(
+    if (!sprite || !drawSprite(ctx, sprite, pos.x + dx, pos.y + emo.dy, { t, seed, moving: step.moving, phase: step.phase, wave: Boolean(opts?.isChatting), side: step.side, flip: step.side && step.dir < 0 })) drawFigure(
       ctx,
       pos.x + dx,
       pos.y + emo.dy,
@@ -384,16 +384,7 @@ export function drawAmbientNpc(
   }
 
   if (def.hasRedFlag || opts?.hasFlag) {
-    ctx.strokeStyle = '#9E7B4F';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(pos.x + 7 + dx, pos.y + 6 + dy);
-    ctx.lineTo(pos.x + 7 + dx, pos.y - 17 + dy);
-    ctx.stroke();
-    ctx.fillStyle = '#D6342A';
-    ctx.fillRect(pos.x + 7 + dx, pos.y - 17 + dy, 10, 7);
-    ctx.fillStyle = '#E8C547';
-    ctx.fillRect(pos.x + 11 + dx, pos.y - 15 + dy, 2, 2);
+    drawStarFlag(ctx, pos.x + 9 + dx, pos.y + 8 + dy, 24, 13, (opts?.timeSec ?? 0) * 6 + (opts?.phase ?? 0));
   }
 
   // Dynamic speech bubble when talking with another NPC

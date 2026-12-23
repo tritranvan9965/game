@@ -1,5 +1,5 @@
 import { ENCOUNTERS } from '../data/encounters';
-import { burst, drawFigure, drawTank, gait, Particle, stepParticles, TANK_RETREAT_SECONDS } from '../engine/figures';
+import { burst, drawFigure, drawStarFlag, drawTank, gait, Particle, stepParticles, TANK_RETREAT_DISTANCE, TANK_RETREAT_SECONDS } from '../engine/figures';
 import { drawSprite, spriteForGuard, spriteForProp } from '../engine/sprites';
 import { drawCharacter, drawObject, fillTile, getTexture } from '../engine/texturePack';
 import React, { useEffect, useRef } from 'react';
@@ -218,14 +218,21 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     { ...gameState.playerPos },
   ]);
   const dustRef = useRef(
-    Array.from({ length: 56 }, (_, i) => ({
-      x: (i * 97) % 1440,
-      y: (i * 173) % 900,
-      s: 0.9 + (i % 4) * 0.55,
-      v: 9 + (i % 5) * 4.5,
-      phase: i * 1.17,
-      kind: i % 5 === 0 ? 'crimson' : i % 3 === 0 ? 'petal' : 'ash',
-    }))
+    Array.from({ length: 56 }, () => {
+      const roll = Math.random();
+      return {
+        x: Math.random() * 2400,
+        y: Math.random() * 1600,
+        s: 0.7 + Math.random() * 2.1,
+        v: 4 + Math.random() * 30,
+        drift: -0.9 + Math.random() * 1.5,
+        sway: 6 + Math.random() * 46,
+        freq: 0.35 + Math.random() * 1.7,
+        spin: -2.2 + Math.random() * 4.4,
+        phase: Math.random() * Math.PI * 2,
+        kind: roll < 0.2 ? 'crimson' : roll < 0.45 ? 'petal' : 'ash',
+      };
+    })
   );
 
   // Sync room transitions & explicit teleports (retry/load) without snapping mid-walk
@@ -975,6 +982,16 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           rm.isNight,
           timeSec
         );
+        for (const prop of rm.props) {
+          if (prop.kind !== 'npc' && prop.kind !== 'ba_dinh_spot' && prop.kind !== 'flag_stack') continue;
+          const ox = prop.x + prop.w / 2;
+          const oy = prop.y + prop.h / 2;
+          for (const npc of ambientNpcsRef.current) {
+            const d = dist(npc.pos, { x: ox, y: oy });
+            if (d >= 34 || d < 0.01) continue;
+            npc.pos = { x: ox + ((npc.pos.x - ox) / d) * 34, y: oy + ((npc.pos.y - oy) / d) * 34 };
+          }
+        }
 
         // Water proximity lapping ambience (near rivers/lakes/canals)
         soundEngine.setWaterProximity(computeNearestWaterVolume(playerPosRef.current, rm.scenery, 300));
@@ -1227,7 +1244,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       drawRoomArchitecture(rm, st, timeSec);
 
       if (rm.lightingMode === 'sunlit') {
-        const sunGrad = ctx.createRadialGradient(rm.width * 0.5, 90, 20, rm.width * 0.5, 220, rm.width * 0.7);
+        const sunGrad = ctx.createRadialGradient(rm.width * 0.88, 40, 20, rm.width * 0.88, 40, rm.width * 0.75);
         sunGrad.addColorStop(0, 'rgba(212, 155, 66, 0.25)');
         sunGrad.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = sunGrad;
@@ -1433,10 +1450,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             // Lính Nhật chắn đường, rút cùng xe
             const r = tankRetreatRef.current;
             if (r < 1) {
-              ctx.globalAlpha = 1 - Math.max(0, r - 0.6) / 0.4;
-              for (const [i, oy] of [-30, 6, 42].entries()) {
-                const sx = cx + Math.max(0, r - 0.25) * 240;
-                if (!drawSprite(ctx, 'linh_nhat', sx, cy + oy, { t: timeSec, seed: i * 2.1, moving: r > 0.25, phase: timeSec * 9 + i, flip: r <= 0.25 })) drawFigure(ctx, sx, cy + oy, { coat: '#5B5636', hat: 'mu_linh', hatColor: '#3E3A22', rifle: true },
+                            for (const [i, oy] of [-30, 6, 42].entries()) {
+                const run = Math.max(0, (r - 0.15) / 0.85);
+                const sx = cx + run * run * TANK_RETREAT_DISTANCE;
+                if (!drawSprite(ctx, 'linh_nhat', sx, cy + oy, { t: timeSec, seed: i * 2.1, moving: r > 0.15, phase: timeSec * 14 + i, flip: r <= 0.15, side: r > 0.15, lean: 0.24 })) drawFigure(ctx, sx, cy + oy, { coat: '#5B5636', hat: 'mu_linh', hatColor: '#3E3A22', rifle: true },
                   { t: timeSec, seed: i * 2.1, moving: r > 0.25, phase: timeSec * 9 + i, dir: r > 0.25 ? 1 : -1 });
               }
               ctx.globalAlpha = 1;
@@ -1472,30 +1489,46 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             ctx.stroke();
           }
 
-        } else if (prop.kind === 'flag_stack' || prop.kind === 'flagpole') {
-          ctx.fillStyle = '#B8251E';
-          ctx.fillRect(prop.x + 8, prop.y + 8, prop.w - 16, prop.h - 16);
-          ctx.fillStyle = '#E8C547';
+        } else if (prop.kind === 'flag_stack') {
+          // Bàn tre xếp cờ mới may
+          ctx.fillStyle = 'rgba(0,0,0,0.35)';
+          ctx.fillRect(prop.x + 3, prop.y + prop.h - 8, prop.w, 12);
+          ctx.fillStyle = '#4A3320';
+          for (const lx of [prop.x + 4, prop.x + prop.w - 9]) ctx.fillRect(lx, cy, 5, prop.h / 2 + 2);
+          ctx.fillStyle = '#9C7448';
+          ctx.fillRect(prop.x - 2, cy - 6, prop.w + 4, 14);
+          ctx.fillStyle = '#B98F5C';
+          ctx.fillRect(prop.x - 2, cy - 6, prop.w + 4, 4);
+          for (let k = 0; k < 2; k++) {
+            const sx = prop.x + 4 + k * (prop.w / 2);
+            for (let layer = 0; layer < 3; layer++) {
+              ctx.fillStyle = layer % 2 ? '#B8251E' : '#D6342A';
+              ctx.fillRect(sx, cy - 11 - layer * 4, prop.w / 2 - 10, 5);
+            }
+          }
+          drawStarFlag(ctx, cx + 2, cy - 6, 28, 17, timeSec * 5);
+        } else if (prop.kind === 'flagpole') {
+          // Bệ đá hai bậc và cột cờ cao
+          const base = cy + prop.h / 2;
+          ctx.fillStyle = 'rgba(0,0,0,0.3)';
           ctx.beginPath();
-          ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+          ctx.ellipse(cx, base, prop.w * 0.6, 9, 0, 0, Math.PI * 2);
           ctx.fill();
-          const top = prop.y - 30;
-          ctx.strokeStyle = '#9E7B4F';
-          ctx.lineWidth = 2.5;
+          ctx.fillStyle = '#8D8272';
+          ctx.fillRect(cx - prop.w * 0.42, base - 9, prop.w * 0.84, 9);
+          ctx.fillStyle = '#B3A68D';
+          ctx.fillRect(cx - prop.w * 0.27, base - 18, prop.w * 0.54, 9);
+          ctx.strokeStyle = '#D8CDB4';
+          ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.moveTo(cx, cy);
-          ctx.lineTo(cx, top);
+          ctx.moveTo(cx, base - 18);
+          ctx.lineTo(cx, prop.y - 40);
           ctx.stroke();
-          ctx.fillStyle = '#D6342A';
+          drawStarFlag(ctx, cx, prop.y - 6, 38, 24, timeSec * 5);
+          ctx.fillStyle = '#F2C86A';
           ctx.beginPath();
-          ctx.moveTo(cx, top);
-          for (let i = 0; i <= 8; i++) ctx.lineTo(cx + i * 4.5, top + Math.sin(timeSec * 6 - i * 0.8) * i * 0.45);
-          for (let i = 8; i >= 0; i--) ctx.lineTo(cx + i * 4.5, top + 22 + Math.sin(timeSec * 6 - i * 0.8) * i * 0.45);
+          ctx.arc(cx, prop.y - 50, 3.5, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = '#F6D155';
-          ctx.font = '13px serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('★', cx + 17, top + 16 + Math.sin(timeSec * 6 - 3) * 1.6);
         } else if (prop.kind === 'distract') {
           // Metallic trash bin / bucket distraction prop
           ctx.fillStyle = 'rgba(0,0,0,0.42)';
@@ -1629,7 +1662,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           ctx.beginPath();
           ctx.ellipse(g.pos.x, g.pos.y + 14, 11, 5, 0, 0, Math.PI * 2);
           ctx.fill();
-          if (!drawSprite(ctx, spriteForGuard(g.def.kind), g.pos.x, g.pos.y, { t: timeSec, seed: g.def.id.length * 1.7, moving: step.moving, phase: step.phase, flip: Math.cos(g.facing) < 0 })) drawFigure(
+          if (!drawSprite(ctx, spriteForGuard(g.def.kind), g.pos.x, g.pos.y, { t: timeSec, seed: g.def.id.length * 1.7, moving: step.moving, phase: step.phase, flip: Math.cos(g.facing) < 0, side: Math.abs(Math.cos(g.facing)) > 0.35 })) drawFigure(
             ctx,
             g.pos.x,
             g.pos.y,
@@ -1716,27 +1749,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         !playerSkinned &&
         drawSprite(ctx, hero, px + lean, py + squat, {
           t: timeSec, seed: 0, moving: isMoving, phase: walkPhaseRef.current, flip: facing.x < -0.1,
+          side: Math.abs(facing.x) > 0.35, lean: isSprint ? 0.26 : 0.1,
         });
       if (heroSprite && (st.flags.tookFlagCh3 || st.inventoryIds.includes('item_flag'))) {
-        const wave = Math.sin(timeSec * 7.2) * 2.2;
-        const poleX = px + 12 + lean;
-        ctx.strokeStyle = '#9E7B4F';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(poleX, py + 6);
-        ctx.lineTo(poleX, py - 28);
-        ctx.stroke();
-        ctx.fillStyle = '#D6342A';
-        ctx.beginPath();
-        ctx.moveTo(poleX, py - 28);
-        ctx.lineTo(poleX + 15, py - 26.5 + wave * 0.5);
-        ctx.lineTo(poleX + 14, py - 18.5 + wave * 0.65);
-        ctx.lineTo(poleX, py - 19.5);
-        ctx.fill();
-        ctx.fillStyle = '#E8C547';
-        ctx.beginPath();
-        ctx.arc(poleX + 7, py - 23.5 + wave * 0.3, 1.9, 0, Math.PI * 2);
-        ctx.fill();
+        drawStarFlag(ctx, px + 12 + lean, py + 8, 20, 12, timeSec * 7);
       }
       if (!playerSkinned && !heroSprite) {
       // Dynamic flowing scarf / ribbon / áo dài hem trail (inspired by flowing graphic-novel silhouettes)
@@ -2172,23 +2188,40 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         ctx.save();
         ctx.globalAlpha = 0.08 + Math.sin(timeSec * 0.7) * 0.025;
         ctx.fillStyle = rm.lightingMode === 'sunlit' ? '#F5C469' : '#D65A4F';
-        for (let rIdx = 0; rIdx < 3; rIdx++) {
-          const rx = ((rIdx * w) / 2.6 + Math.sin(timeSec * 0.25 + rIdx) * 35) - 60;
+        const sunX = w * 0.9;
+        const sunY = -h * 0.12;
+        const reach = Math.hypot(w, h) * 1.15;
+        // góc (so với phương ngang) và độ xoè của từng tia
+        [[1.75, 0.07], [2.12, 0.11], [2.5, 0.08]].forEach(([angle, spread], i) => {
+          const a0 = angle + Math.sin(timeSec * 0.22 + i * 2) * 0.035;
+          const shaft = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, reach);
+          shaft.addColorStop(0, ctx.fillStyle as string);
+          shaft.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.save();
+          ctx.fillStyle = shaft;
+          ctx.globalAlpha *= 1.9;
           ctx.beginPath();
-          ctx.moveTo(rx, 0);
-          ctx.lineTo(rx + 120, 0);
-          ctx.lineTo(rx - 140, h);
-          ctx.lineTo(rx - 260, h);
+          ctx.moveTo(sunX, sunY);
+          ctx.lineTo(sunX + Math.cos(a0 - spread) * reach, sunY + Math.sin(a0 - spread) * reach);
+          ctx.lineTo(sunX + Math.cos(a0 + spread) * reach, sunY + Math.sin(a0 + spread) * reach);
           ctx.closePath();
           ctx.fill();
-        }
+          ctx.restore();
+        });
+        const glow = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, h * 0.75);
+        glow.addColorStop(0, 'rgba(255, 236, 180, 0.9)');
+        glow.addColorStop(1, 'rgba(255, 236, 180, 0)');
+        ctx.globalAlpha = 0.28;
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, w, h);
         ctx.restore();
       }
 
       // Drifting crimson embers, autumn petals & ash flecks (inspired by graphic-novel atmosphere)
       const isCelebration = rm.id === 'ch3_dem_19_8' || rm.id === 'ch3_ba_dinh';
       for (const p of dustRef.current) {
-        const driftX = (p.x - timeSec * p.v * (rm.isNight ? 0.55 : 0.85) + Math.sin(timeSec * 1.4 + p.phase) * 26 + w * 4) % w;
+        const gust = Math.sin(timeSec * p.freq + p.phase) + 0.5 * Math.sin(timeSec * p.freq * 2.3 + p.phase * 3);
+        const driftX = (((p.x + timeSec * p.v * p.drift + gust * p.sway) % w) + w) % w;
         const driftY = rm.isNight
           ? (h - ((p.y + timeSec * p.v * 1.1) % h))
           : ((p.y + timeSec * p.v * 0.95) % h);
@@ -2196,7 +2229,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         if (p.kind === 'crimson' || (isCelebration && p.kind === 'petal')) {
           ctx.save();
           ctx.translate(driftX, driftY);
-          ctx.rotate(timeSec * 1.5 + p.phase);
+          ctx.rotate(timeSec * p.spin + p.phase);
           ctx.fillStyle = `rgba(214, 52, 42, ${alpha * (isCelebration ? 1.15 : 0.85)})`;
           ctx.beginPath();
           ctx.ellipse(0, 0, p.s * 2.3, p.s * 1.05, 0, 0, Math.PI * 2);
@@ -2205,7 +2238,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         } else if (!rm.isNight && p.kind === 'petal') {
           ctx.save();
           ctx.translate(driftX, driftY);
-          ctx.rotate(timeSec * 1.2 + p.phase);
+          ctx.rotate(timeSec * p.spin + p.phase);
           ctx.fillStyle = `rgba(232, 197, 71, ${alpha * 0.78})`;
           ctx.beginPath();
           ctx.ellipse(0, 0, p.s * 1.9, p.s * 0.9, 0, 0, Math.PI * 2);
@@ -2305,14 +2338,19 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     const wy = (clientY - h / 2) / zoom + playerPosRef.current.y;
     const rm = roomRef.current;
     const st = stateRef.current;
-    const maxInteractDist = 135;
+    // Bấm chuột chỉ ăn khi đứng sát mép đồ vật hoặc người
+    const maxInteractDist = 48;
+    const reach = (r: { x: number; y: number; w: number; h: number }) => {
+      const p = playerPosRef.current;
+      return Math.hypot(p.x - Math.max(r.x, Math.min(p.x, r.x + r.w)), p.y - Math.max(r.y, Math.min(p.y, r.y + r.h)));
+    };
 
     for (const spot of rm.posterSpots) {
       if (st.flags.postedWalls.includes(spot.id)) continue;
       if (wx >= spot.x - 10 && wx <= spot.x + spot.w + 10 && wy >= spot.y - 10 && wy <= spot.y + spot.h + 10) {
         const cx = spot.x + spot.w / 2;
         const cy = spot.y + spot.h / 2;
-        if (dist(playerPosRef.current, { x: cx, y: cy }) <= maxInteractDist) {
+        if (reach(spot) <= maxInteractDist) {
           return { type: 'poster', id: spot.id, label: `Dán truyền đơn: ${spot.label}`, poster: spot };
         }
       }
@@ -2325,7 +2363,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       if (wx >= prop.x - 10 && wx <= prop.x + prop.w + 10 && wy >= prop.y - 10 && wy <= prop.y + prop.h + 10) {
         const cx = prop.x + prop.w / 2;
         const cy = prop.y + prop.h / 2;
-        if (dist(playerPosRef.current, { x: cx, y: cy }) <= maxInteractDist) {
+        if (reach(prop) <= maxInteractDist) {
           return { type: 'prop', id: prop.id, label: prop.label, prop };
         }
       }

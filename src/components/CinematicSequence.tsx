@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
-import { Art, Confetti, FlagPole, Motes, Stage, TankScene, WavingFlag } from './CinematicArt';
+import { Art, Confetti, FlagPole, Motes, Stage, TankScene } from './CinematicArt';
 
 export type CinematicSequenceId = 'rally_17_8' | 'hoist_palace' | 'declaration_2_9' | 'tanks_retreat';
 
@@ -118,10 +118,6 @@ const SEQUENCES: Record<CinematicSequenceId, CinematicFrame[]> = {
       scene: () => (
         <Stage>
           <Art name="nha_hat_lon">
-            <g className="cine-unfurl" style={{ transformOrigin: '640px 40px' }}>
-              <rect x="420" y="30" width="440" height="14" fill="#4A321F" />
-              <WavingFlag x={460} y={44} w={360} h={330} dur={2.4} />
-            </g>
             <Motes />
           </Art>
           <CrowdSilhouettes baseY={718} count={26} color="#120B08" raisedArms />
@@ -137,8 +133,6 @@ const SEQUENCES: Record<CinematicSequenceId, CinematicFrame[]> = {
         <Stage>
           <Art name="nha_hat_lon" move="out" />
           <CrowdSilhouettes baseY={718} count={30} color="#1A0E0A" raisedArms flagIndices={[2, 5, 9, 12, 16, 20, 23, 27]} />
-          <rect x="128" y="150" width="14" height="570" fill="#4A321F" />
-          <WavingFlag x={142} y={160} w={430} h={210} />
           <Confetti />
         </Stage>
       ),
@@ -150,7 +144,7 @@ const SEQUENCES: Record<CinematicSequenceId, CinematicFrame[]> = {
       speakerColor: '#E8C547',
       line: 'Cánh cổng sắt đã mở toang. Dưới chân cột cờ cao vút, hàng ngàn ánh mắt ngước lên bầu trời thu.',
       scene: () => (
-        <Stage><Art name="phu_kham_sai"><FlagPole x={640} top={60} bottom={660} w={200} h={120} low /></Art><CrowdSilhouettes baseY={718} count={26} color="#17120E" /></Stage>
+        <Stage><Art name="phu_kham_sai"><FlagPole x={640} top={60} bottom={660} w={96} h={64} low /></Art><CrowdSilhouettes baseY={718} count={26} color="#17120E" /></Stage>
       ),
     },
     {
@@ -158,7 +152,7 @@ const SEQUENCES: Record<CinematicSequenceId, CinematicFrame[]> = {
       speakerColor: '#E8C547',
       line: 'Bạn kéo căng sợi dây ròng rọc. Lá cờ đỏ sao vàng lướt nhẹ lên cao giữa tiếng vỗ tay dậy sóng.',
       scene: () => (
-        <Stage><Art name="phu_kham_sai" move="left"><FlagPole x={560} top={60} bottom={700} w={300} h={170} rise={6} /></Art><CrowdSilhouettes baseY={718} count={28} color="#17120E" raisedArms /></Stage>
+        <Stage><Art name="phu_kham_sai" move="left"><FlagPole x={560} top={60} bottom={700} w={120} h={80} rise={6} /></Art><CrowdSilhouettes baseY={718} count={28} color="#17120E" raisedArms /></Stage>
       ),
     },
     {
@@ -166,7 +160,7 @@ const SEQUENCES: Record<CinematicSequenceId, CinematicFrame[]> = {
       speakerColor: '#D6342A',
       line: 'Lá cờ đã chạm đỉnh cột, tung bay kiêu hãnh giữa nền trời xanh ngắt. Từ đây, chính quyền đã về tay nhân dân!',
       scene: () => (
-        <Stage><Art name="phu_kham_sai" move="out"><FlagPole x={470} top={50} bottom={720} w={400} h={230} /></Art><CrowdSilhouettes baseY={718} count={28} color="#17120E" raisedArms flagIndices={[3, 8, 19, 24]} /><Confetti count={90} /></Stage>
+        <Stage><Art name="phu_kham_sai" move="out"><FlagPole x={470} top={50} bottom={720} w={135} h={90} /></Art><CrowdSilhouettes baseY={718} count={28} color="#17120E" raisedArms flagIndices={[3, 8, 19, 24]} /><Confetti count={90} /></Stage>
       ),
     },
   ],
@@ -209,7 +203,6 @@ const SEQUENCES: Record<CinematicSequenceId, CinematicFrame[]> = {
       scene: () => (
         <Stage>
           <Art name="le_dai" move="out">
-            <FlagPole x={300} top={70} bottom={720} w={330} h={200} rise={7} />
             {[[760, 170], [860, 120], [990, 165], [1100, 220]].map(([x, y], i) => (
               <path key={i} className="cine-bird" style={{ animationDelay: `${i * 0.4}s` }} d={`M ${x - 24} ${y} Q ${x - 8} ${y - 16} ${x} ${y} Q ${x + 8} ${y - 16} ${x + 24} ${y}`} fill="none" stroke="#FFF9E6" strokeWidth="5" strokeLinecap="round" />
             ))}

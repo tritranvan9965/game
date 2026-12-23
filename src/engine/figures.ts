@@ -1,7 +1,7 @@
 // Hình người, xe tăng và hiệu ứng hạt vẽ bằng canvas (dùng khi không có gói texture).
 
 /** Nhịp bước suy ra từ quãng đường đã đi giữa hai khung hình. */
-const gaits = new Map<string, { x: number; y: number; phase: number; dir: number; still: number }>();
+const gaits = new Map<string, { x: number; y: number; phase: number; dir: number; still: number; side?: boolean }>();
 
 export function gait(id: string, x: number, y: number) {
   const g = gaits.get(id) ?? { x, y, phase: 0, dir: 1, still: 99 };
@@ -10,12 +10,13 @@ export function gait(id: string, x: number, y: number) {
   if (d > 0.05 && d < 60) {
     g.phase += d * 0.22;
     g.still = 0;
+    g.side = Math.abs(dx) > Math.abs(y - g.y) * 0.6;
     if (Math.abs(dx) > 0.15) g.dir = Math.sign(dx);
   } else g.still++;
   g.x = x;
   g.y = y;
   gaits.set(id, g);
-  return { moving: g.still < 6, phase: g.phase, dir: g.dir };
+  return { moving: g.still < 6, phase: g.phase, dir: g.dir, side: g.side };
 }
 
 export interface FigureLook {
@@ -138,7 +139,9 @@ export function drawFigure(
 }
 
 // ================= XE TĂNG =================
-export const TANK_RETREAT_SECONDS = 6;
+export const TANK_RETREAT_SECONDS = 2.6;
+/** Quãng lùi đủ xa để khuất hẳn khỏi màn hình. */
+export const TANK_RETREAT_DISTANCE = 1500;
 
 /**
  * Xe tăng nhìn từ trên, nòng quay về phía Tây.
@@ -146,15 +149,14 @@ export const TANK_RETREAT_SECONDS = 6;
  */
 export function drawTank(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, retreat: number, seed: number) {
   if (retreat >= 1) return;
-  const droop = Math.min(1, retreat / 0.3);
-  const move = Math.max(0, (retreat - 0.3) / 0.7);
-  const ox = x + move * move * 620;
+  const droop = Math.min(1, retreat / 0.15);
+  const move = Math.max(0, (retreat - 0.15) / 0.85);
+  const ox = x + move * move * TANK_RETREAT_DISTANCE;
   const idle = retreat === 0 || move > 0 ? Math.sin(t * 38 + seed) * 0.5 : 0;
   const oy = y + idle;
-  const tread = move > 0 ? (move * 620) % 10 : 0;
+  const tread = move > 0 ? (move * TANK_RETREAT_DISTANCE) % 10 : 0;
 
   ctx.save();
-  ctx.globalAlpha = move > 0.7 ? 1 - (move - 0.7) / 0.3 : 1;
   // Khói xả và bụi xích
   for (let i = 0; i < 6; i++) {
     const a = (t * (move > 0 ? 1.8 : 0.6) + i / 6 + seed * 0.1) % 1;
@@ -257,4 +259,34 @@ export function stepParticles(ctx: CanvasRenderingContext2D, list: Particle[], d
     ctx.fillRect(p.x, p.y, p.size, p.size * (0.4 + Math.abs(Math.sin(p.age * 11 + i)) * 0.8));
   }
   ctx.globalAlpha = 1;
+}
+
+/** Cờ đỏ sao vàng nhỏ, bay theo gió; (x, y) là chân cán cờ. */
+export function drawStarFlag(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, t: number) {
+  const top = y - h - 18;
+  const wave = (i: number) => Math.sin(t - i * 1.1) * i * 0.35;
+  ctx.save();
+  ctx.strokeStyle = '#6B4A2E';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x, top - 1);
+  ctx.stroke();
+  ctx.fillStyle = '#D6342A';
+  ctx.beginPath();
+  for (let i = 0; i <= 4; i++) ctx.lineTo(x + (w * i) / 4, top + wave(i));
+  for (let i = 4; i >= 0; i--) ctx.lineTo(x + (w * i) / 4, top + h + wave(i));
+  ctx.fill();
+  const cx = x + w / 2;
+  const cy = top + h / 2 + wave(2);
+  const r = h * 0.36;
+  ctx.fillStyle = '#FFD94A';
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const k = i % 2 ? r * 0.42 : r;
+    ctx.lineTo(cx + Math.cos(a) * k, cy + Math.sin(a) * k);
+  }
+  ctx.fill();
+  ctx.restore();
 }

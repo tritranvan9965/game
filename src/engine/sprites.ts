@@ -28,6 +28,7 @@ const SPEAKERS: Record<string, string> = {
   'Người tự vệ': 'to_truong_tu_ve',
   'Anh Lâm': 'anh_lam',
   'Chị Lan': 'chi_lan',
+  'Liên lạc viên trẻ': 'dua_tin',
 };
 
 export function spriteForPortrait(id: string, gender?: Gender, speaker = ''): string | undefined {
@@ -40,10 +41,11 @@ const PROPS: Record<string, string> = {
   pho_ba_tu: 'ba_tu', tt_ba_cu: 'ba_tu',
   mkt_baba: 'ba_ba', bd_baba: 'ba_ba',
   nhl_rally: 'can_bo', xq_leader: 'phu_trach_doan', tt_tu_ve: 'to_truong_tu_ve',
-  pho_cau_be: 'cau_be', p2_sq_courier: 'cau_be', p2_kids: 'cau_be', pks_newsboy: 'cau_be', d19_newsboy: 'cau_be',
+  pho_cau_be: 'cau_be', p2_sq_courier: 'dua_tin', p2_kids: 'cau_be', pks_newsboy: 'cau_be', d19_newsboy: 'cau_be',
   fac_boss: 'tho_ca', bd_bacthoca: 'tho_ca',
   ngo_printer: 'tho_in',
   bd_child: 'em_be',
+  bd_position: 'to_truong_tu_ve',
 };
 
 export function spriteForProp(id: string, gender?: Gender, portrait = ''): string | undefined {
@@ -60,8 +62,10 @@ export function spriteForAmbient(id: string, label = '', role = ''): string | un
   if (/trẻ con|em bé/i.test(label)) return 'em_be';
   if (role === 'poor') return 'nguoi_doi';
   if (role === 'student') {
-    if (/nữ/i.test(label)) return 'hoc_sinh_2';
-    return id.charCodeAt(id.length - 1) % 2 ? 'hoc_sinh_2' : 'hoc_sinh_1';
+    // Một nửa số học sinh đeo kính: nam gọng tròn, nữ gọng vuông
+    const girl = /nữ/i.test(label) || id.charCodeAt(id.length - 1) % 2 === 1;
+    const glasses = hash(id) % 3 !== 0 ? '_kinh' : '';
+    return `${girl ? 'hoc_sinh_2' : 'hoc_sinh_1'}${glasses}`;
   }
   return `dan_${(hash(id) % 5) + 1}`;
 }
@@ -92,13 +96,17 @@ export function drawSprite(
   name: string,
   x: number,
   y: number,
-  pose: { t: number; seed: number; moving?: boolean; phase?: number; wave?: boolean; flip?: boolean }
+  pose: {
+    t: number; seed: number; moving?: boolean; phase?: number; wave?: boolean; flip?: boolean;
+    /** Đang chạy ngang: mặt nghếch và người đổ về phía trước (ảnh gốc quay sang phải) */
+    side?: boolean; lean?: number;
+  }
 ): boolean {
   const idle = load(name);
   if (!ready(idle)) return false;
   const step = pose.moving ? Math.sin(pose.phase ?? 0) : 0;
   const frame = pose.moving
-    ? `${name}_walk${step > 0 ? 1 : 2}`
+    ? `${name}_${pose.side ? 'side' : 'walk'}${step > 0 ? 1 : 2}`
     : pose.wave && Math.sin(pose.t * 11 + pose.seed) > 0
       ? `${name}_talk`
       : (pose.t + pose.seed) % 3.6 > 3.45
@@ -110,7 +118,8 @@ export function drawSprite(
   const breathe = pose.moving ? 1 : 1 + Math.sin(pose.t * 2.4 + pose.seed) * 0.018;
   ctx.save();
   ctx.translate(x, y + 15 - lift);
-  ctx.rotate(step * 0.07);
+  const forward = pose.moving && pose.side ? (pose.flip ? -1 : 1) * (pose.lean ?? 0.14) : 0;
+  ctx.rotate(step * 0.05 + forward);
   ctx.scale(pose.flip ? -1 : 1, breathe);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';

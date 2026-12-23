@@ -769,6 +769,29 @@ export function stepAmbientNpcs(
     }
   }
 
+  // Không để hai người đứng đè lên nhau: đẩy nhẹ ra cho đủ khoảng cách
+  const GAP = 26;
+  for (let i = 0; i < next.length; i++) {
+    for (let j = i + 1; j < next.length; j++) {
+      const a = next[i];
+      const b = next[j];
+      let dx = b.pos.x - a.pos.x;
+      let dy = b.pos.y - a.pos.y;
+      let d = Math.hypot(dx, dy);
+      if (d >= GAP) continue;
+      if (d < 0.01) {
+        dx = Math.cos(j);
+        dy = Math.sin(j);
+        d = 1;
+      }
+      const push = (GAP - Math.min(d, GAP)) / 2;
+      const ux = dx / d;
+      const uy = dy / d;
+      a.pos = moveWithWallCollision(a.pos, -ux * push, -uy * push, 10, walls, worldW, worldH);
+      b.pos = moveWithWallCollision(b.pos, ux * push, uy * push, 10, walls, worldW, worldH);
+    }
+  }
+
   // Pairwise NPC-to-NPC social interactions when two civilians wander close
   for (let i = 0; i < next.length; i++) {
     const a = next[i];
