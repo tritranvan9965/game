@@ -1,3 +1,4 @@
+import { drawDoorArt, drawItemArt, drawNpcArrow } from '../engine/propArt';
 import { drawGround, drawRostrum, drawWall } from '../engine/mapArt';
 import { ENCOUNTERS } from '../data/encounters';
 import { burst, drawFigure, drawStarFlag, drawTank, gait, Particle, stepParticles, TANK_RETREAT_DISTANCE, TANK_RETREAT_SECONDS } from '../engine/figures';
@@ -1339,25 +1340,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             (prop.requiresFlag === 'passedBarracksCh3' && !st.flags.passedBarracksCh3) ||
             (prop.requiresFlag === 'raisedFlagPalaceCh3' && !st.flags.raisedFlagPalaceCh3);
 
-          const isBack = prop.doorRole === 'back';
-          ctx.fillStyle = locked ? '#422624' : isBack ? '#343A40' : '#664E2D';
-          ctx.fillRect(prop.x, prop.y, prop.w, prop.h);
-          ctx.strokeStyle = locked ? '#B8251E' : isBack ? '#9EABB8' : '#D49B42';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(prop.x, prop.y, prop.w, prop.h);
-
-          // Gentle pulse glow when a gated forward passage unlocks upon mission completion
-          if (!locked && !isBack && prop.requiresFlag) {
-            const glowAlpha = 0.25 + (Math.sin(timeSec * 4) + 1) * 0.22;
-            ctx.strokeStyle = `rgba(242, 208, 123, ${glowAlpha})`;
-            ctx.lineWidth = 3;
-            ctx.strokeRect(prop.x - 3, prop.y - 3, prop.w + 6, prop.h + 6);
-          }
-
-          ctx.fillStyle = locked ? '#D6342A' : isBack ? '#C9D2DC' : '#F2D07B';
-          ctx.font = 'bold 13px "JetBrains Mono", monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText(getDoorArrow(prop, rm), cx, cy + 4);
+          drawDoorArt(ctx, prop, getDoorArrow(prop, rm), locked, timeSec);
 
           if (rm.id === 'ch2_pho_noi_thanh') {
             const done =
@@ -1526,11 +1509,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           ctx.textAlign = 'center';
           ctx.fillText(unlocked ? '★' : '⚿', cx, cy + 4);
         } else {
-          ctx.fillStyle = prop.kind === 'secret' ? '#362D23' : '#4A3F32';
-          ctx.fillRect(prop.x, prop.y, prop.w, prop.h);
-          ctx.strokeStyle = prop.kind === 'secret' ? '#D49B42' : '#9E9382';
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(prop.x, prop.y, prop.w, prop.h);
+          drawItemArt(ctx, prop, timeSec);
           // Flickering tea-house cipher lamp effect
           if (prop.id === 'rap_sq_cipher') {
             const flick = 0.25 + Math.abs(Math.sin(timeSec * 7.8) * Math.cos(timeSec * 3.1)) * 0.45;
@@ -1544,15 +1523,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           }
         }
 
-        // Courier 60px safe-zone visual ring
-        if (prop.id === 'p2_sq_courier') {
-          ctx.strokeStyle = 'rgba(123, 184, 117, 0.48)';
-          ctx.setLineDash([5, 4]);
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.arc(cx, cy, 60, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.setLineDash([]);
+        if ((prop.kind === 'npc' || prop.kind === 'ba_dinh_spot') && prop.id !== 'bab_tanks') {
+          drawNpcArrow(ctx, cx, cy, timeSec);
         }
 
         if (isNear || hoveredTargetIdRef.current === prop.id) {

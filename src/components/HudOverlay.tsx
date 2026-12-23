@@ -449,7 +449,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
         >
           <button
             type="button"
-            onClick={() => onTriggerInteract(nearbyTarget)}
+            onClick={() => tapKey('KeyE')}
             className="px-3.5 sm:px-4 py-2.5 bg-[#0B0A09]/95 border border-[#D49B42] text-xs sm:text-sm text-[#EAE2D0] hover:bg-[#B8251E] transition-colors shadow-lg flex items-center max-w-full"
           >
             <span className="font-mono-tabular text-[#D49B42] mr-2 shrink-0">
@@ -509,7 +509,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             <button
               type="button"
               disabled={!nearbyTarget}
-              onClick={() => nearbyTarget && onTriggerInteract(nearbyTarget)}
+              onClick={() => tapKey('KeyE')}
               className="h-12 rounded-md bg-[#B8251E] border border-[#EAE2D0] text-sm font-bold text-[#EAE2D0] disabled:opacity-40"
             >
               Tương tác

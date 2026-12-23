@@ -405,3 +405,70 @@ export function drawRostrum(ctx: CanvasRenderingContext2D) {
   ctx.fillRect(866, 190, 584, 12);
   ctx.drawImage(img, 850, 52);
 }
+
+// ---------------- Sạp hàng, thùng gỗ, cột điện, xe tay ----------------
+export function drawSmallScenery(c: CanvasRenderingContext2D, item: SceneryPropDef, isNight: boolean) {
+  const { x, y, w, h } = item;
+  const k = isNight ? 0.66 : 1;
+  c.fillStyle = 'rgba(20,12,6,0.3)';
+  c.fillRect(x + 6, y + h - 3, w, 8);
+  if (item.kind === 'stall') {
+    box(c, x + 3, y + h * 0.5, w - 6, h * 0.5, shade('#8A5F36', k));
+    const goods = ['#D69A3C', '#6E8A3E', '#B8543A'];
+    for (let i = 0; i * 14 < w - 20; i++) {
+      c.beginPath();
+      c.arc(x + 13 + i * 14, y + h * 0.52, 6, 0, Math.PI * 2);
+      c.fillStyle = shade(goods[i % 3], k);
+      c.fill();
+      c.stroke();
+    }
+    for (const px of [x + 4, x + w - 8]) box(c, px, y + 8, 4, h * 0.5, '#5A3F26', 1);
+    const n = Math.max(3, Math.round(w / 20));
+    for (let i = 0; i < n; i++) box(c, x + (i * w) / n, y - 2, w / n, h * 0.3, shade(i % 2 ? '#E5D6B0' : '#B0342A', k), 1);
+  } else if (item.kind === 'crates') {
+    const crate = (bx: number, by: number, bw: number, bh: number) => {
+      box(c, bx, by, bw, bh, shade('#A9793F', k));
+      c.strokeStyle = shade('#6E4A28', k);
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(bx + 3, by + 3);
+      c.lineTo(bx + bw - 3, by + bh - 3);
+      c.moveTo(bx + bw - 3, by + 3);
+      c.lineTo(bx + 3, by + bh - 3);
+      c.stroke();
+    };
+    crate(x, y + h * 0.3, w * 0.56, h * 0.7);
+    crate(x + w * 0.52, y + h * 0.1, w * 0.46, h * 0.62);
+  } else if (item.kind === 'pole') {
+    const cx = x + w / 2;
+    box(c, cx - 3, y + h / 2 - 40, 6, 46, shade('#6E4E32', k), 1);
+    box(c, cx - 14, y + h / 2 - 36, 28, 4, shade('#5A3F26', k), 1);
+    c.fillStyle = '#C9D2D6';
+    for (const dx of [-12, 8]) c.fillRect(cx + dx, y + h / 2 - 41, 4, 5);
+  } else {
+    // xe tay: thùng ngồi, mui và hai bánh
+    const cy = y + h / 2;
+    box(c, x + w * 0.3, cy - 10, w * 0.5, 16, shade('#7C2F22', k));
+    c.beginPath();
+    c.arc(x + w * 0.68, cy - 10, w * 0.18, Math.PI, Math.PI * 2);
+    c.fillStyle = shade('#3A332C', k);
+    c.fill();
+    c.strokeStyle = INK;
+    c.stroke();
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(x + w * 0.32, cy - 2);
+    c.lineTo(x + 2, cy + 8);
+    c.stroke();
+    for (const wx of [x + w * 0.45, x + w * 0.72]) {
+      c.beginPath();
+      c.arc(wx, cy + 10, Math.min(12, h * 0.26), 0, Math.PI * 2);
+      c.lineWidth = 3;
+      c.stroke();
+      c.beginPath();
+      c.arc(wx, cy + 10, 2.5, 0, Math.PI * 2);
+      c.fillStyle = INK;
+      c.fill();
+    }
+  }
+}

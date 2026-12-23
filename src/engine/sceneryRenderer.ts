@@ -1,4 +1,4 @@
-import { drawHouse, drawLamp, drawTree } from './mapArt';
+import { drawHouse, drawLamp, drawSmallScenery, drawTree } from './mapArt';
 import { drawFigure, drawStarFlag, gait } from './figures';
 import { drawSprite, spriteForAmbient } from './sprites';
 import { drawCharacter, drawScenery } from './texturePack';
@@ -55,26 +55,9 @@ export function drawRoomScenery(
     if (item.kind === 'house') {
       drawHouse(ctx, item, isNight);
     } else if (item.kind === 'stall') {
-      ctx.fillStyle = '#4B3A2A';
-      ctx.fillRect(item.x + 4, item.y + 4, item.w - 8, item.h - 8);
-      const stripes = Math.max(4, Math.floor(item.w / 24));
-      const sw = (item.w - 8) / stripes;
-      for (let s = 0; s < stripes; s++) {
-        ctx.fillStyle = s % 2 === 0 ? 'rgba(184, 37, 30, 0.55)' : 'rgba(234, 226, 208, 0.25)';
-        ctx.fillRect(item.x + 4 + s * sw, item.y + 4, sw, 18);
-      }
-      ctx.strokeStyle = '#7A634A';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(item.x + 4, item.y + 4, item.w - 8, item.h - 8);
+      drawSmallScenery(ctx, item, isNight);
     } else if (item.kind === 'crates') {
-      ctx.fillStyle = '#4E3B28';
-      ctx.fillRect(item.x, item.y + 4, item.w * 0.56, item.h - 6);
-      ctx.strokeStyle = '#856B4E';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(item.x, item.y + 4, item.w * 0.56, item.h - 6);
-      ctx.fillStyle = '#614A34';
-      ctx.fillRect(item.x + item.w * 0.48, item.y, item.w * 0.48, item.h - 10);
-      ctx.strokeRect(item.x + item.w * 0.48, item.y, item.w * 0.48, item.h - 10);
+      drawSmallScenery(ctx, item, isNight);
     } else if (item.kind === 'poor') {
       // Huddled destitute person trembling subtly in an alley corner (non-interactive scenery)
       const shiver = Math.sin(timeSec * 24 + item.x) * 1.1;
@@ -103,33 +86,11 @@ export function drawRoomScenery(
     } else if (item.kind === 'tree') {
       drawTree(ctx, item, isNight);
     } else if (item.kind === 'pole') {
-      ctx.fillStyle = '#524436';
-      ctx.beginPath();
-      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#9E9382';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(cx - 9, cy);
-      ctx.lineTo(cx + 9, cy);
-      ctx.stroke();
+      drawSmallScenery(ctx, item, isNight);
     } else if (item.kind === 'lamp') {
       drawLamp(ctx, cx, cy, Boolean(item.lit), timeSec);
     } else if (item.kind === 'rickshaw') {
-      ctx.fillStyle = '#3B2F23';
-      ctx.fillRect(item.x + 10, item.y + 4, item.w - 14, item.h - 8);
-      ctx.strokeStyle = '#8C7A64';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(item.x + 10, item.y + 4, item.w - 14, item.h - 8);
-      ctx.strokeStyle = '#B8A890';
-      ctx.beginPath();
-      ctx.arc(item.x + item.w - 10, item.y + 2, 4, 0, Math.PI * 2);
-      ctx.arc(item.x + item.w - 10, item.y + item.h - 2, 4, 0, Math.PI * 2);
-      ctx.moveTo(item.x + 10, item.y + 7);
-      ctx.lineTo(item.x, item.y + 7);
-      ctx.moveTo(item.x + 10, item.y + item.h - 7);
-      ctx.lineTo(item.x, item.y + item.h - 7);
-      ctx.stroke();
+      drawSmallScenery(ctx, item, isNight);
     } else if (item.kind === 'banner') {
       ctx.fillStyle = '#B8251E';
       ctx.fillRect(item.x, item.y, item.w, item.h);
@@ -143,17 +104,23 @@ export function drawRoomScenery(
         ctx.fillText(item.label, cx, cy + 3);
       }
     } else if (item.kind === 'crowd_cluster') {
-      const cols = Math.max(3, Math.floor(item.w / 26));
-      const rows = Math.max(2, Math.floor(item.h / 24));
+      const cols = Math.max(3, Math.floor(item.w / 34));
+      const rows = Math.max(2, Math.floor(item.h / 30));
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          const px = item.x + 14 + c * 26 + (r % 2) * 10;
-          const py = item.y + 14 + r * 22;
+          const seed = r * 7.3 + c * 2.9;
+          const p = timeSec * (0.32 + ((r + c) % 3) * 0.08) + seed;
+          const px = item.x + 14 + c * 34 + (r % 2) * 14 + Math.sin(p) * 7 + Math.sin(p * 2.3) * 2;
+          const py = item.y + 14 + r * 30 + Math.cos(p * 1.3 + seed) * 4;
+          const vx = Math.cos(p) * 7 + Math.cos(p * 2.3) * 4.6;
+          const walking = Math.abs(vx) > 3;
           ctx.fillStyle = 'rgba(0,0,0,0.3)';
           ctx.beginPath();
           ctx.ellipse(px, py + 14, 9, 3.5, 0, 0, Math.PI * 2);
           ctx.fill();
-          drawSprite(ctx, `dan_${((r * 3 + c * 7) % 5) + 1}`, px, py, { t: timeSec, seed: r * 1.7 + c });
+          drawSprite(ctx, `dan_${((r * 3 + c * 7) % 5) + 1}`, px, py, {
+            t: timeSec, seed, moving: walking, phase: timeSec * 7 + seed, side: walking, flip: walking && vx < 0,
+          });
         }
       }
     } else if (item.kind === 'river') {
@@ -285,7 +252,7 @@ export function drawAmbientNpc(
     const t = opts?.timeSec ?? 0;
     const seed = opts?.phase ?? 0;
     const sprite = spriteForAmbient(def.id, def.label, def.role);
-    if (!sprite || !drawSprite(ctx, sprite, pos.x + dx, pos.y + emo.dy, { t, seed, moving: step.moving, phase: step.phase, wave: Boolean(opts?.isChatting), side: step.side, flip: step.side && step.dir < 0 })) drawFigure(
+    if (!sprite || !drawSprite(ctx, sprite, pos.x + dx, pos.y + emo.dy, { t, seed, moving: step.moving, phase: step.phase, wave: Boolean(opts?.chatLine), side: step.side, flip: step.side && step.dir < 0 })) drawFigure(
       ctx,
       pos.x + dx,
       pos.y + emo.dy,

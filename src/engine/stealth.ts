@@ -556,23 +556,24 @@ export function initGuardRuntimes(defs: GuardPatrol[]): GuardRuntime[] {
   });
 }
 
-const NPC_CHAT_LINES_NIGHT = [
-  'Suỵt... nói khẽ thôi!',
-  'Đói quá bác ơi...',
-  'Có lính tuần đấy!',
-  'Mới thấy truyền đơn à?',
-  'Cứu quốc sắp rồi...',
+/** Mỗi cuộc trò chuyện gồm các câu đáp qua lại, hai người thay phiên nhau nói. */
+const NPC_TALKS_NIGHT = [
+  ['Suỵt... nói khẽ thôi!', 'Có lính tuần à?', 'Vừa rọi đèn qua ngõ bên.'],
+  ['Mới thấy truyền đơn à?', 'Dán ngay gốc bàng đầu phố.', 'Đọc xong nhớ giữ kín đấy.'],
+  ['Đói quá...', 'Còn củ khoai đây, ăn tạm đi.', 'Quý hóa quá, cảm ơn nhé.'],
+  ['Cứu quốc sắp rồi...', 'Nghe ai nói thế?', 'Đừng hỏi, cứ chuẩn bị đi.'],
 ];
 
-const NPC_CHAT_LINES_DAY = [
-  'Tin Nhật đầu hàng thật à?',
-  'Đi meeting chứ anh!',
-  'Phải giữ chặt lấy cờ!',
-  'Cả phố đổ ra đường rồi!',
-  'Chuẩn bị biểu tình thôi!',
-  'Đồng bào ơi, tiến lên!',
-  'Độc lập đến nơi rồi!',
+const NPC_TALKS_DAY = [
+  ['Tin Nhật đầu hàng thật à?', 'Thật rồi, cả phố đang truyền nhau.', 'Thế thì thời cơ đến rồi!'],
+  ['Ra quảng trường chứ?', 'Đi chứ, để tôi gọi thêm người.', 'Hẹn gặp ở Nhà hát Lớn nhé.'],
+  ['Cờ may xong chưa?', 'Còn vài lá nữa là đủ.', 'Để tôi phụ một tay.'],
+  ['Lính Nhật còn gác kìa.', 'Cứ đi đông, đừng gây sự.', 'Ừ, giữ trật tự là trên hết.'],
+  ['Cả phố đổ ra đường rồi!', 'Chưa bao giờ đông thế này.', 'Độc lập đến nơi rồi!'],
 ];
+
+/** Thời gian mỗi câu, tính bằng giây. */
+const NPC_TURN_SECONDS = 1.9;
 
 export interface AmbientNpcRuntime {
   def: AmbientNpcDef;
@@ -584,6 +585,8 @@ export interface AmbientNpcRuntime {
   chatTimer: number;
   chatCooldown: number;
   chatLine?: string;
+  /** Lời của riêng người này theo từng lượt; lượt của người kia để trống */
+  chatScript?: string[];
   phase: number;
   hasFlag?: boolean;
   rallyStage?: 'to_leader' | 'joining' | 'to_flags' | 'got_flag' | 'marching';
@@ -665,7 +668,7 @@ export function stepAmbientNpcs(
 ): AmbientNpcRuntime[] {
   if (npcs.length === 0) return npcs;
 
-  const lines = isNight ? NPC_CHAT_LINES_NIGHT : NPC_CHAT_LINES_DAY;
+  const talks = isNight ? NPC_TALKS_NIGHT : NPC_TALKS_DAY;
   const next = npcs.map((n) => ({ ...n, pos: { ...n.pos } }));
 
   // Update each NPC's independent wandering / pause / chat timers
@@ -675,8 +678,13 @@ export function stepAmbientNpcs(
 
     if (npc.chatTimer > 0) {
       npc.chatTimer = Math.max(0, npc.chatTimer - dt);
+      if (npc.chatScript && npc.chatTimer > 0) {
+        const turn = npc.chatScript.length - Math.ceil(npc.chatTimer / NPC_TURN_SECONDS);
+        npc.chatLine = npc.chatScript[Math.max(0, turn)] || undefined;
+      }
       if (npc.chatTimer === 0) {
         npc.chatLine = undefined;
+        npc.chatScript = undefined;
         npc.chatCooldown = 5 + ((hashSeed(npc.def.id) + Math.floor(timeSec * 10)) % 5);
         npc.dirAngle += Math.PI * (0.4 + (((i * 37) % 10) * 0.08));
         npc.decisionTimer = 1.6;
@@ -801,10 +809,13 @@ export function stepAmbientNpcs(
       if (b.chatTimer > 0 || b.chatCooldown > 0 || b.def.role === 'poor') continue;
       const d = dist(a.pos, b.pos);
       if (d < 46 && d > 10) {
-        const lineIdx = Math.floor(Math.abs(Math.sin(timeSec * 3.1 + i * 19 + j * 7)) * lines.length) % lines.length;
-        a.chatTimer = 2.6;
-        b.chatTimer = 2.6;
-        a.chatLine = lines[lineIdx];
+        const pick = Math.floor(Math.abs(Math.sin(timeSec * 3.1 + i * 19 + j * 7)) * talks.length) % talks.length;
+        const talk = talks[pick];
+        a.chatScript = talk.map((line, turn) => (turn % 2 === 0 ? line : ''));
+        b.chatScript = talk.map((line, turn) => (turn % 2 === 1 ? line : ''));
+        a.chatTimer = talk.length * NPC_TURN_SECONDS;
+        b.chatTimer = a.chatTimer;
+        a.chatLine = a.chatScript[0];
         b.chatLine = undefined;
         a.dirAngle = Math.atan2(b.pos.y - a.pos.y, b.pos.x - a.pos.x);
         b.dirAngle = Math.atan2(a.pos.y - b.pos.y, a.pos.x - b.pos.x);
