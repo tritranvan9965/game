@@ -2035,7 +2035,6 @@ const RAW_ROOMS: Record<RoomId, RoomDef> = {
       { x: 720, y: 452, w: 1020, h: 172 },  // Dãy phố 2
       { x: 1920, y: 452, w: 816, h: 172 },  // Dãy phố 3
       // Avenue obstacle: tea stall / barricade
-      { x: 1120, y: 276, w: 84, h: 44 },
       { x: 1580, y: 396, w: 60, h: 36 },
     ],
     scenery: [
@@ -2049,7 +2048,7 @@ const RAW_ROOMS: Record<RoomId, RoomDef> = {
       { id: 'tt_s1', x: 48, y: 452, w: 620, h: 172, kind: 'house', label: 'Dãy phố', lit: true },
       { id: 'tt_s2', x: 720, y: 452, w: 1020, h: 172, kind: 'house', label: 'Bách hóa Godard', lit: true },
       { id: 'tt_s3', x: 1920, y: 452, w: 816, h: 172, kind: 'house', label: 'Dãy phố Đông', lit: true },
-      { id: 'tt_banner', x: 1120, y: 276, w: 84, h: 44, kind: 'banner', label: 'VIỆT NAM ĐỘC LẬP' },
+      { id: 'tt_banner', x: 1010, y: 462, w: 300, h: 30, kind: 'banner', label: 'VIỆT NAM ĐỘC LẬP' },
       { id: 'tt_rick', x: 1580, y: 396, w: 60, h: 36, kind: 'rickshaw' },
       { id: 'tt_t1', x: 900, y: 388, w: 48, h: 48, kind: 'tree' },
       { id: 'tt_t2', x: 2040, y: 388, w: 48, h: 48, kind: 'tree' },
@@ -2299,16 +2298,6 @@ const RAW_ROOMS: Record<RoomId, RoomDef> = {
         label: 'Xe tăng Nhật & Lính chắn đường',
         kind: 'npc',
         encounterId: 'enc_ch3_barracks',
-      },
-      {
-        id: 'bab_distract_drum',
-        x: 680,
-        y: 432,
-        w: 36,
-        h: 36,
-        label: 'Thùng thiếc rỗng (Gây chú ý)',
-        kind: 'distract',
-        distractRadius: 460,
       },
       {
         id: 'bab_exit',

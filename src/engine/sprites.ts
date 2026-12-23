@@ -29,6 +29,8 @@ const SPEAKERS: Record<string, string> = {
   'Anh Lâm': 'anh_lam',
   'Chị Lan': 'chi_lan',
   'Liên lạc viên trẻ': 'dua_tin',
+  'Thầy giáo già': 'thay_giao',
+  'Cụ đồ già': 'cu_do',
 };
 
 export function spriteForPortrait(id: string, gender?: Gender, speaker = ''): string | undefined {
@@ -44,6 +46,7 @@ const PROPS: Record<string, string> = {
   pho_cau_be: 'cau_be', p2_sq_courier: 'dua_tin', p2_kids: 'cau_be', pks_newsboy: 'cau_be', d19_newsboy: 'cau_be',
   fac_boss: 'tho_ca', bd_bacthoca: 'tho_ca',
   ngo_printer: 'tho_in',
+  p2_cu_do: 'cu_do', sch_thay_giao: 'thay_giao',
   bd_child: 'em_be',
   bd_position: 'to_truong_tu_ve',
 };

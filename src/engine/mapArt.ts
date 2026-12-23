@@ -298,19 +298,22 @@ export function drawHouse(ctx: CanvasRenderingContext2D, item: SceneryPropDef, i
 }
 
 // ---------------- Cây ----------------
-export function drawTree(ctx: CanvasRenderingContext2D, item: SceneryPropDef, isNight: boolean) {
+function treeLayer(item: SceneryPropDef, isNight: boolean, layer: 'base' | 'crown') {
   const R = item.w * 0.5;
   const size = Math.ceil(R * 2.8);
-  const img = cached(`tree|${item.w}|${isNight}|${item.id}`, size, size, (c) => {
+  return cached(`tree|${layer}|${item.w}|${isNight}|${item.id}`, size, size, (c) => {
     const r = rng(item.id);
     const cx = size / 2;
     const cy = size / 2 - R * 0.2;
     const leaf = isNight ? '#2C4330' : '#4E7636';
+    if (layer === 'base') {
     c.fillStyle = 'rgba(20,12,6,0.32)';
     c.beginPath();
     c.ellipse(cx + R * 0.15, cy + R * 0.95, R, R * 0.34, 0, 0, Math.PI * 2);
     c.fill();
     box(c, cx - R * 0.13, cy + R * 0.3, R * 0.26, R * 0.75, isNight ? '#3A2A1E' : '#6E4E32', 1);
+    return;
+    }
     const blobs = [[0, -0.42, 0.78], [-0.56, 0.02, 0.58], [0.58, -0.04, 0.56], [0, 0.18, 0.58]];
     for (const [bx, by, br] of blobs) {
       c.beginPath();
@@ -332,7 +335,31 @@ export function drawTree(ctx: CanvasRenderingContext2D, item: SceneryPropDef, is
       c.fill();
     }
   });
-  ctx.drawImage(img, item.x + item.w / 2 - size / 2, item.y + item.h / 2 - size / 2);
+}
+
+function stamp(ctx: CanvasRenderingContext2D, img: HTMLCanvasElement, item: SceneryPropDef) {
+  ctx.drawImage(img, item.x + item.w / 2 - img.width / 2, item.y + item.h / 2 - img.height / 2);
+}
+
+/** Bóng và thân cây; tán được vẽ riêng sau nhân vật. */
+export function drawTree(ctx: CanvasRenderingContext2D, item: SceneryPropDef, isNight: boolean) {
+  stamp(ctx, treeLayer(item, isNight, 'base'), item);
+}
+
+export function drawTreeCanopies(
+  ctx: CanvasRenderingContext2D,
+  scenery: SceneryPropDef[] = [],
+  isNight: boolean,
+  player?: { x: number; y: number }
+) {
+  for (const item of scenery) {
+    if (item.kind !== 'tree') continue;
+    // Người chơi đứng sau tán thì tán mờ đi để vẫn thấy mình
+    const behind = player && Math.hypot(player.x - (item.x + item.w / 2), player.y - item.h * 0.2 - (item.y + item.h / 2)) < item.w * 0.75;
+    ctx.globalAlpha = behind ? 0.55 : 1;
+    stamp(ctx, treeLayer(item, isNight, 'crown'), item);
+  }
+  ctx.globalAlpha = 1;
 }
 
 // ---------------- Cột đèn ----------------
@@ -471,4 +498,25 @@ export function drawSmallScenery(c: CanvasRenderingContext2D, item: SceneryPropD
       c.fill();
     }
   }
+}
+
+export function drawBanner(c: CanvasRenderingContext2D, item: SceneryPropDef) {
+  const { x, y, w, h } = item;
+  for (const px of [x - 8, x + w + 2]) box(c, px, y - 8, 6, h + 30, '#9C7448', 1);
+  c.beginPath();
+  c.moveTo(x - 2, y);
+  c.quadraticCurveTo(x + w / 2, y + 7, x + w + 2, y);
+  c.lineTo(x + w + 2, y + h);
+  c.quadraticCurveTo(x + w / 2, y + h + 7, x - 2, y + h);
+  c.closePath();
+  c.fillStyle = '#B8251E';
+  c.fill();
+  c.strokeStyle = '#E8C547';
+  c.lineWidth = 2;
+  c.stroke();
+  if (!item.label) return;
+  c.fillStyle = '#F6E6B0';
+  c.font = `bold ${Math.min(15, h * 0.55)}px "JetBrains Mono", monospace`;
+  c.textAlign = 'center';
+  c.fillText(item.label, x + w / 2, y + h / 2 + 8, w - 14);
 }

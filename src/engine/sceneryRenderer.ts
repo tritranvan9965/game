@@ -1,4 +1,4 @@
-import { drawHouse, drawLamp, drawSmallScenery, drawTree } from './mapArt';
+import { drawBanner, drawHouse, drawLamp, drawSmallScenery, drawTree } from './mapArt';
 import { drawFigure, drawStarFlag, gait } from './figures';
 import { drawSprite, spriteForAmbient } from './sprites';
 import { drawCharacter, drawScenery } from './texturePack';
@@ -58,31 +58,6 @@ export function drawRoomScenery(
       drawSmallScenery(ctx, item, isNight);
     } else if (item.kind === 'crates') {
       drawSmallScenery(ctx, item, isNight);
-    } else if (item.kind === 'poor') {
-      // Huddled destitute person trembling subtly in an alley corner (non-interactive scenery)
-      const shiver = Math.sin(timeSec * 24 + item.x) * 1.1;
-      ctx.fillStyle = 'rgba(0,0,0,0.42)';
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + 9, 13, 6, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Ragged burlap/straw mat
-      ctx.fillStyle = '#3F372D';
-      ctx.fillRect(cx - 14, cy - 2, 28, 12);
-      // Curled hunched figure
-      ctx.fillStyle = '#544B40';
-      ctx.beginPath();
-      ctx.ellipse(cx + shiver, cy + 1, 9, 7, -0.15, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#CFC3B0';
-      ctx.beginPath();
-      ctx.arc(cx - 5 + shiver, cy - 4, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      // Empty cracked bowl nearby
-      ctx.strokeStyle = '#807465';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(cx + 12, cy + 5, 3, 0, Math.PI * 2);
-      ctx.stroke();
     } else if (item.kind === 'tree') {
       drawTree(ctx, item, isNight);
     } else if (item.kind === 'pole') {
@@ -92,17 +67,7 @@ export function drawRoomScenery(
     } else if (item.kind === 'rickshaw') {
       drawSmallScenery(ctx, item, isNight);
     } else if (item.kind === 'banner') {
-      ctx.fillStyle = '#B8251E';
-      ctx.fillRect(item.x, item.y, item.w, item.h);
-      ctx.strokeStyle = '#E8C547';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(item.x, item.y, item.w, item.h);
-      if (item.label) {
-        ctx.fillStyle = '#EAE2D0';
-        ctx.font = 'bold 9px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(item.label, cx, cy + 3);
-      }
+      drawBanner(ctx, item);
     } else if (item.kind === 'crowd_cluster') {
       const cols = Math.max(3, Math.floor(item.w / 34));
       const rows = Math.max(2, Math.floor(item.h / 30));

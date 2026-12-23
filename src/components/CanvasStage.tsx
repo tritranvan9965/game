@@ -1,3 +1,5 @@
+import { drawBucket, drawHazard, drawHideout, drawInterior, drawSavePoint, drawSecretDoor } from '../engine/interiorArt';
+import { drawTreeCanopies } from '../engine/mapArt';
 import { drawDoorArt, drawItemArt, drawNpcArrow } from '../engine/propArt';
 import { drawGround, drawRostrum, drawWall } from '../engine/mapArt';
 import { ENCOUNTERS } from '../data/encounters';
@@ -96,7 +98,7 @@ const isTankWall = (w: { x: number; y: number }) => w.x === 1032 && w.y === 360;
 const treeTrunks = (room: RoomDef) =>
   (room.scenery ?? [])
     .filter((s) => s.kind === 'tree')
-    .map((s) => ({ x: s.x + s.w * 0.2, y: s.y + s.h * 0.2, w: s.w * 0.6, h: s.h * 0.6 }));
+    .map((s) => ({ x: s.x + s.w * 0.36, y: s.y + s.h * 0.56, w: s.w * 0.28, h: s.h * 0.38 }));
 
 export const CanvasStage: React.FC<CanvasStageProps> = ({
   screenState,
@@ -557,181 +559,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     };
 
     const drawRoomArchitecture = (rm: RoomDef, st: GameStateSnapshot, timeSec: number) => {
-      if (rm.decorHint === 'gac_tro') {
-        // Warm oil lamp glow over the printing desk (Bàn in)
-        const lampGlow = ctx.createRadialGradient(666, 224, 14, 666, 224, 290);
-        lampGlow.addColorStop(0, 'rgba(212, 155, 66, 0.34)');
-        lampGlow.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = lampGlow;
-        ctx.fillRect(360, 48, 720, 480);
-
-        // Giường (bed)
-        ctx.fillStyle = '#3B3022';
-        ctx.fillRect(112, 100, 160, 108);
-        ctx.strokeStyle = '#6B573D';
-        ctx.lineWidth = 1.5;
-        for (let bx = 124; bx < 268; bx += 16) {
-          ctx.beginPath();
-          ctx.moveTo(bx, 100);
-          ctx.lineTo(bx, 208);
-          ctx.stroke();
-        }
-        // Tủ sách (bookshelf)
-        ctx.fillStyle = '#423326';
-        ctx.fillRect(380, 48, 176, 60);
-        ctx.strokeStyle = '#7C6245';
-        ctx.strokeRect(380, 48, 176, 60);
-        // Bàn in (printing table)
-        ctx.fillStyle = '#53402A';
-        ctx.fillRect(580, 104, 196, 104);
-        ctx.strokeStyle = '#B89558';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(580, 104, 196, 104);
-        // Rương (wooden chest)
-        ctx.fillStyle = '#453528';
-        ctx.fillRect(116, 352, 156, 124);
-        ctx.strokeStyle = '#7E6446';
-        ctx.strokeRect(116, 352, 156, 124);
-        // Glowing oil lamp flame
-        const ember = 0.55 + Math.sin(timeSec * 6) * 0.2;
-        ctx.fillStyle = `rgba(212, 155, 66, ${ember})`;
-        ctx.beginPath();
-        ctx.arc(666, 224, 6, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (rm.decorHint === 'pho_ngay') {
-        // Carry over Ch1 pasted leaflets onto Ch2 sunlit boulevard walls
-        const leafletCount = Math.max(1, st.flags.postedWalls.length);
-        const leafletCoords = [
-          { x: 460, y: 292 },
-          { x: 860, y: 292 },
-          { x: 1180, y: 292 },
-          { x: 1520, y: 292 },
-          { x: 1840, y: 292 },
-          { x: 640, y: 544 },
-        ];
-        for (let i = 0; i < Math.min(leafletCount, leafletCoords.length); i++) {
-          const pt = leafletCoords[i];
-          ctx.fillStyle = '#EAE2D0';
-          ctx.fillRect(pt.x, pt.y, 18, 22);
-          ctx.fillStyle = '#B8251E';
-          ctx.fillRect(pt.x + 2, pt.y + 3, 14, 6);
-        }
-      } else if (rm.decorHint === 'xuong_may') {
-        // T-shaped foundry north furnace (Lò đúc) glow
-        const furn = ctx.createRadialGradient(864, 168, 18, 864, 168, 320);
-        furn.addColorStop(0, 'rgba(220, 78, 32, 0.44)');
-        furn.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = furn;
-        ctx.fillRect(480, 48, 768, 520);
-        ctx.fillStyle = '#332924';
-        ctx.fillRect(740, 120, 248, 96);
-        const flamePulse = 0.72 + Math.sin(timeSec * 8) * 0.22;
-        ctx.fillStyle = `rgba(232, 92, 36, ${flamePulse})`;
-        ctx.fillRect(796, 152, 136, 42);
-        ctx.strokeStyle = '#C99B48';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(740, 120, 248, 96);
-        // Máy tiện (lathe)
-        ctx.fillStyle = '#4B525A';
-        ctx.fillRect(248, 312, 216, 92);
-        ctx.strokeStyle = '#9EA7B0';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(248, 312, 216, 92);
-        ctx.beginPath();
-        ctx.arc(308, 358, 16, 0, Math.PI * 2);
-        ctx.arc(404, 358, 16, 0, Math.PI * 2);
-        ctx.stroke();
-        // Máy ép (stamping press)
-        ctx.fillStyle = '#3D4249';
-        ctx.fillRect(1168, 344, 240, 120);
-        ctx.strokeStyle = '#8F9AA6';
-        ctx.strokeRect(1168, 344, 240, 120);
-      } else if (rm.decorHint === 'cho_hom') {
-        const boltColors = ['#B8251E', '#2A4D69', '#EAE2D0', '#D49B42'];
-        const stallRows = [
-          { x: 380, y: 96, w: 240, h: 320 },
-          { x: 960, y: 96, w: 240, h: 320 },
-          { x: 1520, y: 96, w: 320, h: 320 },
-        ];
-        for (const s of stallRows) {
-          ctx.fillStyle = '#5A4632';
-          ctx.fillRect(s.x, s.y, s.w, s.h);
-          ctx.strokeStyle = '#9E7D57';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(s.x, s.y, s.w, s.h);
-          const cols = Math.floor((s.w - 32) / 52);
-          for (let r = 0; r < 4; r++) {
-            for (let c = 0; c < cols; c++) {
-              ctx.fillStyle = boltColors[(r + c) % boltColors.length];
-              ctx.fillRect(s.x + 20 + c * 52, s.y + 24 + r * 72, 36, 48);
-            }
-          }
-        }
-      } else if (rm.decorHint === 'truong_hoc') {
-        // Long blackboard under Dãy lớp học
-        ctx.fillStyle = '#1D3326';
-        ctx.fillRect(380, 148, 320, 20);
-        ctx.strokeStyle = '#8C6D46';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(380, 148, 320, 20);
-        const deskRows = [
-          { x: 220, y: 240 },
-          { x: 220, y: 344 },
-          { x: 880, y: 240 },
-          { x: 880, y: 344 },
-        ];
-        for (const d of deskRows) {
-          ctx.fillStyle = '#6E5233';
-          ctx.fillRect(d.x, d.y, 200, 44);
-          ctx.strokeStyle = '#A68358';
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(d.x, d.y, 200, 44);
-        }
-        // Central schoolyard flagpole plinth (Cột cờ)
-        ctx.fillStyle = '#73685A';
-        ctx.beginPath();
-        ctx.arc(650, 314, 24, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#D49B42';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      } else if (rm.decorHint === 'rap_hat') {
-        ctx.fillStyle = '#4B1513';
-        ctx.fillRect(372, 52, 600, 80);
-        ctx.strokeStyle = '#D49B42';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(372, 52, 600, 80);
-        // Wooden seat rows
-        const rows = [
-          { x: 180, y: 272, w: 224 },
-          { x: 560, y: 272, w: 224 },
-          { x: 940, y: 272, w: 224 },
-          { x: 260, y: 420, w: 184 },
-          { x: 900, y: 420, w: 184 },
-        ];
-        for (const r of rows) {
-          ctx.fillStyle = '#4A3528';
-          ctx.fillRect(r.x, r.y, r.w, 44);
-          ctx.strokeStyle = '#7A5B40';
-          ctx.strokeRect(r.x, r.y, r.w, 44);
-        }
-      } else if (rm.decorHint === 'dem_19_8') {
-        const lanternSpots = [180, 420, 680, 960, 1220, 1460];
-        for (const lx of lanternSpots) {
-          const sway = Math.sin(timeSec * 2.5 + lx) * 2;
-          const glow = ctx.createRadialGradient(lx, 128, 8, lx, 128, 140);
-          glow.addColorStop(0, 'rgba(214, 52, 42, 0.36)');
-          glow.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = glow;
-          ctx.fillRect(lx - 140, 48, 280, 240);
-          ctx.fillStyle = '#D6342A';
-          ctx.beginPath();
-          ctx.arc(lx + sway, 120, 12, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#E8C547';
-          ctx.fillRect(lx + sway - 4, 130, 8, 5);
-        }
-      } else if (rm.decorHint === 'ba_dinh') {
+      drawInterior(ctx, rm, st, timeSec);
+      if (rm.decorHint === 'ba_dinh') {
         drawRostrum(ctx);
         drawStarFlag(ctx, 1152, 96, 96, 62, timeSec * 4);
         // Pulsing beacon on final target position (Vị trí hàng ngũ)
@@ -741,26 +570,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         ctx.beginPath();
         ctx.arc(1152, 520, pulseR, 0, Math.PI * 2);
         ctx.stroke();
-      } else if (rm.decorHint === 'nha_hat_lon') {
-        // Speech podium (Bục phát biểu)
-        ctx.fillStyle = '#53412C';
-        ctx.fillRect(932, 404, 344, 68);
-        ctx.strokeStyle = '#E8C547';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(932, 404, 344, 68);
       } else if (rm.decorHint === 'bao_an_binh') {
         // Hai xe tăng chắn ngã tư; thương lượng xong thì hạ nòng và rút đi
         drawTank(ctx, 1062, 362, timeSec, tankRetreatRef.current, 1);
         drawTank(ctx, 1062, 420, timeSec, tankRetreatRef.current, 3);
-      } else if (rm.decorHint === 'phu_kham_sai') {
-        // Grand courtyard flagpole plinth
-        ctx.fillStyle = '#73685A';
-        ctx.beginPath();
-        ctx.arc(1206, 426, 36, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#E8C547';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
       }
     };
 
@@ -1224,51 +1037,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         ctx.fillRect(0, 0, rm.width, rm.height);
       }
 
-      for (const sh of rm.shadows) {
-        ctx.fillStyle = 'rgba(4, 4, 5, 0.72)';
-        ctx.fillRect(sh.x, sh.y, sh.w, sh.h);
-        ctx.strokeStyle = 'rgba(158, 147, 130, 0.32)';
-        ctx.setLineDash([4, 4]);
-        ctx.strokeRect(sh.x, sh.y, sh.w, sh.h);
-        ctx.setLineDash([]);
-        if (sh.kind === 'chum') {
-          ctx.fillStyle = '#4A3A2C';
-          ctx.beginPath();
-          ctx.arc(sh.x + sh.w * 0.5, sh.y + sh.h * 0.5, 16, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#9E9382';
-          ctx.stroke();
-        }
-      }
+      for (const sh of rm.shadows) drawHideout(ctx, sh);
 
-      if (rm.ambushZones && rm.ambushZones.length > 0) {
-        for (const az of rm.ambushZones) {
-          ctx.fillStyle = 'rgba(184, 37, 30, 0.08)';
-          ctx.fillRect(az.x, az.y, az.w, az.h);
-          ctx.strokeStyle = 'rgba(212, 155, 66, 0.36)';
-          ctx.lineWidth = 1.2;
-          ctx.setLineDash([5, 4]);
-          ctx.strokeRect(az.x, az.y, az.w, az.h);
-          ctx.setLineDash([]);
-        }
-      }
-
-      for (const hz of rm.hazards) {
-        if (hz.kind === 'puddle') {
-          ctx.fillStyle = 'rgba(110, 140, 155, 0.34)';
-          ctx.beginPath();
-          ctx.ellipse(hz.x, hz.y, hz.r, hz.r * 0.65, 0, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (hz.kind === 'gravel') {
-          ctx.fillStyle = 'rgba(170, 155, 130, 0.45)';
-          for (let k = 0; k < 6; k++) {
-            ctx.fillRect(hz.x - 10 + ((k * 7) % 20), hz.y - 6 + ((k * 5) % 12), 3, 3);
-          }
-        } else {
-          ctx.fillStyle = '#2B2622';
-          ctx.fillRect(hz.x - 16, hz.y - 8, 32, 14);
-        }
-      }
+      for (const hz of rm.hazards) drawHazard(ctx, hz, timeSec);
 
       // Flush wall-mounted poster strips (no floating boxes)
       for (const spot of rm.posterSpots) {
@@ -1358,33 +1129,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             }
           }
         } else if (prop.kind === 'save') {
-          ctx.fillStyle = '#574832';
-          ctx.fillRect(prop.x, prop.y, prop.w, prop.h);
-          ctx.strokeStyle = '#9E9382';
-          ctx.strokeRect(prop.x, prop.y, prop.w, prop.h);
-          const pulse = 0.8 + Math.sin(timeSec * 4) * 0.2;
-          const halo = ctx.createRadialGradient(cx, cy, 2, cx, cy, 26 + Math.sin(timeSec * 3.5) * 4);
-          halo.addColorStop(0, `rgba(232, 197, 71, ${0.32 * pulse})`);
-          halo.addColorStop(0.6, `rgba(184, 37, 30, ${0.14 * pulse})`);
-          halo.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = halo;
-          ctx.beginPath();
-          ctx.arc(cx, cy, 30, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = `rgba(212, 155, 66, ${pulse})`;
-          ctx.beginPath();
-          ctx.moveTo(cx, cy - 10 - Math.sin(timeSec * 5) * 1.4);
-          ctx.lineTo(cx + 8, cy);
-          ctx.lineTo(cx, cy + 10);
-          ctx.lineTo(cx - 8, cy);
-          ctx.closePath();
-          ctx.fill();
-          // Rising ember sparks
-          for (let sp = 0; sp < 3; sp++) {
-            const stAge = (timeSec * 0.8 + sp * 0.33) % 1;
-            ctx.fillStyle = `rgba(232, 197, 71, ${(1 - stAge) * 0.8})`;
-            ctx.fillRect(cx + Math.sin(timeSec * 3 + sp * 2.1) * 7, cy - 6 - stAge * 20, 2, 2);
-          }
+          drawSavePoint(ctx, cx, cy, timeSec);
         } else if (prop.kind === 'npc' || prop.kind === 'ba_dinh_spot') {
           const effEmotion =
             st.npcMoodOverrides?.[prop.id] ??
@@ -1485,29 +1230,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           ctx.arc(cx, prop.y - 50, 3.5, 0, Math.PI * 2);
           ctx.fill();
         } else if (prop.kind === 'distract') {
-          // Metallic trash bin / bucket distraction prop
-          ctx.fillStyle = 'rgba(0,0,0,0.42)';
-          ctx.beginPath();
-          ctx.ellipse(cx, cy + 12, 13, 5, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#52595E';
-          ctx.fillRect(prop.x + 5, prop.y + 6, prop.w - 10, prop.h - 10);
-          ctx.fillStyle = '#7C868D';
-          ctx.fillRect(prop.x + 3, prop.y + 4, prop.w - 6, 6);
-          ctx.strokeStyle = '#D49B42';
-          ctx.lineWidth = 1.2;
-          ctx.strokeRect(prop.x + 5, prop.y + 6, prop.w - 10, prop.h - 10);
+          drawBucket(ctx, cx, cy);
         } else if (prop.kind === 'secret_door') {
-          const unlocked = Boolean(st.flags.sideQuest_CipherSolved);
-          ctx.fillStyle = unlocked ? '#3E573B' : '#3B2822';
-          ctx.fillRect(prop.x, prop.y, prop.w, prop.h);
-          ctx.strokeStyle = unlocked ? '#E8C547' : '#B8251E';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(prop.x, prop.y, prop.w, prop.h);
-          ctx.fillStyle = unlocked ? '#E8C547' : '#D49B42';
-          ctx.font = 'bold 12px "JetBrains Mono", monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText(unlocked ? '★' : '⚿', cx, cy + 4);
+          drawSecretDoor(ctx, prop.x, prop.y, prop.w, prop.h, Boolean(st.flags.sideQuest_CipherSolved));
         } else {
           drawItemArt(ctx, prop, timeSec);
           // Flickering tea-house cipher lamp effect
@@ -1882,6 +1607,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         ctx.lineWidth = 0.9;
         ctx.strokeRect(barX - 1, barY - 1, barW + 2, barH + 2);
       }
+
+      drawTreeCanopies(ctx, rm.scenery, rm.isNight, playerPosRef.current);
 
       // Compute active objective screen position
       const objTarget = getActiveObjectiveTarget(rm, st);
