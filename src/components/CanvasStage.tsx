@@ -90,6 +90,12 @@ interface CanvasStageProps {
 
 const isTankWall = (w: { x: number; y: number }) => w.x === 1032 && w.y === 360;
 
+/** Gốc cây chặn người đi: phần giữa tán, để vẫn lách sát mép lá được. */
+const treeTrunks = (room: RoomDef) =>
+  (room.scenery ?? [])
+    .filter((s) => s.kind === 'tree')
+    .map((s) => ({ x: s.x + s.w * 0.2, y: s.y + s.h * 0.2, w: s.w * 0.6, h: s.h * 0.6 }));
+
 export const CanvasStage: React.FC<CanvasStageProps> = ({
   screenState,
   room,
@@ -210,6 +216,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const hazardMessageCooldownRef = useRef<number>(0);
   const noiseRippleRef = useRef<{ x: number; y: number; age: number; duration: number; maxR?: number } | null>(null);
   const playerFacingRef = useRef<Point>({ x: 0, y: 1 });
+  const leanRef = useRef(0.07);
   const footPuffsRef = useRef<Array<{ x: number; y: number; age: number; maxAge: number; r: number }>>([]);
   const scarfTrailRef = useRef<Array<Point>>([
     { ...gameState.playerPos },
@@ -829,7 +836,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           playerFacingRef.current = { x: vx, y: vy };
           const speed = stanceCfg.speed;
           const prev = playerPosRef.current;
-          const next = moveWithWallCollision(prev, vx * speed * dt, vy * speed * dt, 13, st.flags.passedBarracksCh3 ? rm.walls.filter((w) => !isTankWall(w)) : rm.walls, rm.width, rm.height);
+          const next = moveWithWallCollision(prev, vx * speed * dt, vy * speed * dt, 13, [...(st.flags.passedBarracksCh3 ? rm.walls.filter((w) => !isTankWall(w)) : rm.walls), ...treeTrunks(rm)], rm.width, rm.height);
           if (dist(prev, next) > 0.2) {
             isMoving = true;
             playerPosRef.current = next;
@@ -976,7 +983,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         ambientNpcsRef.current = stepAmbientNpcs(
           ambientNpcsRef.current,
           dt,
-          rm.walls,
+          [...rm.walls, ...treeTrunks(rm)],
           rm.width,
           rm.height,
           rm.isNight,
@@ -1079,11 +1086,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
 
         if (anySpotted && !inCourierSafeZone) {
 
-          // 0.5-second flashlight detection grace period -> spends one escape
+          // Phải bị rọi đủ DETECTION_GRACE_SECONDS mới mất một lượt thoát
           const quietRelief = Math.max(0.82, 1 - Math.floor(undetectedTimeRef.current / 30) * 0.03);
           undetectedTimeRef.current = 0;
           const baseScale = moveStance === 'sneak' ? 0.72 : moveStance === 'walk' ? 0.85 : 1.15;
-          const detScale = baseScale * quietRelief;
+          // không nhanh hơn mức chuẩn, kể cả khi đang chạy
+          const detScale = Math.min(1, baseScale * quietRelief);
           detectionTimerRef.current = Math.min(
             DETECTION_GRACE_SECONDS,
             detectionTimerRef.current + dt * detScale
@@ -1712,8 +1720,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       const stride = isMoving ? Math.sin(walkPhaseRef.current) : 0;
       const bob = isMoving ? Math.abs(Math.sin(walkPhaseRef.current)) * -2.6 : Math.sin(timeSec * 2.6) * 0.9;
       const squat = isSneak ? 2.4 : 0;
-      const lean = isSprint ? facing.x * 4.2 : 0;
-      const sprintTilt = isSprint ? facing.x * 0.14 : 0;
+      const lean = 0;
+      // Độ đổ người tiến dần tới mức chạy, để bấm hay nhả Shift không bị giật
+      leanRef.current += ((isSprint ? 0.2 : 0.07) - leanRef.current) * 0.12;
+      const sprintTilt = 0;
       const playerBlink = (timeSec % 3.4) > 3.26;
 
       // Footstep dust puffs
@@ -1749,7 +1759,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         !playerSkinned &&
         drawSprite(ctx, hero, px + lean, py + squat, {
           t: timeSec, seed: 0, moving: isMoving, phase: walkPhaseRef.current, flip: facing.x < -0.1,
-          side: Math.abs(facing.x) > 0.35, lean: isSprint ? 0.26 : 0.1,
+          side: Math.abs(facing.x) > 0.35, lean: leanRef.current,
         });
       if (heroSprite && (st.flags.tookFlagCh3 || st.inventoryIds.includes('item_flag'))) {
         drawStarFlag(ctx, px + 12 + lean, py + 8, 20, 12, timeSec * 7);

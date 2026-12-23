@@ -1487,7 +1487,7 @@ function buildGuardGd(): string {
 
 signal player_caught(guard_label: String)
 
-const DETECTION_GRACE_SECONDS: float = 0.5
+const DETECTION_GRACE_SECONDS: float = 0.8
 
 var guard_id: String = ""
 var guard_label: String = "Lính tuần"

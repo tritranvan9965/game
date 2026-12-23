@@ -31,20 +31,42 @@ const star = (cx: number, cy: number, r: number) =>
     return `${(cx + Math.cos(a) * rad).toFixed(1)},${(cy + Math.sin(a) * rad).toFixed(1)}`;
   }).join(' ');
 
-/** Cờ đỏ sao vàng phấp phới, góc trên bên trái tại (x, y). */
-export const WavingFlag: React.FC<{ x: number; y: number; w: number; h: number; dur?: number }> = ({ x, y, w, h, dur = 1.6 }) => {
-  const d = (k: number) => {
-    const a = h * 0.11 * k;
-    return `M ${x} ${y} C ${x + w * 0.33} ${y - a} ${x + w * 0.66} ${y + a} ${x + w} ${y - a * 0.4} L ${x + w} ${y + h - a * 0.4} C ${x + w * 0.66} ${y + h + a} ${x + w * 0.33} ${y + h - a} ${x} ${y + h} Z`;
+/** Ngôi sao cánh phình của lá cờ giai đoạn 1945–1955. */
+const plumpStar = (cx: number, cy: number, r: number) =>
+  Array.from({ length: 10 }, (_, i) => {
+    const rad = i % 2 === 0 ? r : r * 0.5;
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    return `${(cx + Math.cos(a) * rad).toFixed(1)},${(cy + Math.sin(a) * rad).toFixed(1)}`;
+  }).join(' ');
+
+/**
+ * Cờ vải phấp phới kiểu tranh tư liệu: màu đỏ trầm, nếp gấp đậm nhạt, viền mực, sao cánh phình.
+ * Góc trên bên trái (phía cán cờ) tại (x, y).
+ */
+export const WavingFlag: React.FC<{ x: number; y: number; w: number; h: number; dur?: number }> = ({ x, y, w, h, dur = 1.8 }) => {
+  // Mép trên và dưới gợn sóng, biên độ tăng dần về phía đuôi cờ
+  const wave = (t: number, k: number) => Math.sin(t * Math.PI * 2.2) * h * 0.11 * t * k;
+  const at = (t: number, edge: number, k: number) => `${(x + w * t).toFixed(1)} ${(y + edge * h + wave(t, k) + h * 0.05 * t).toFixed(1)}`;
+  const band = (from: number, to: number, k: number) => {
+    const steps = Array.from({ length: 7 }, (_, i) => from + ((to - from) * i) / 6);
+    return `M ${steps.map((t) => at(t, 0, k)).join(' L ')} L ${[...steps].reverse().map((t) => at(t, 1, k)).join(' L ')} Z`;
   };
+  const flap = (d: (k: number) => string) => (
+    <animate attributeName="d" dur={`${dur}s`} repeatCount="indefinite" values={`${d(1)};${d(-1)};${d(1)}`} />
+  );
+  const cloth = (k: number) => band(0, 1, k);
+  const dark = (k: number) => band(0.3, 0.48, k);
+  const light = (k: number) => band(0.66, 0.82, k);
+  const ink = Math.max(1.5, h * 0.028);
   return (
     <g>
-      <path d={d(1)} fill="#C82820" stroke="#7E1611" strokeWidth="2">
-        <animate attributeName="d" dur={`${dur}s`} repeatCount="indefinite" values={`${d(1)};${d(-1)};${d(1)}`} />
-      </path>
-      <polygon points={star(x + w / 2, y + h / 2, h * 0.3)} fill="#F6D155">
-        <animateTransform attributeName="transform" type="translate" dur={`${dur}s`} repeatCount="indefinite" values={`0 ${h * 0.03};0 ${-h * 0.03};0 ${h * 0.03}`} />
+      <path d={cloth(1)} fill="#A8261C">{flap(cloth)}</path>
+      <path d={dark(1)} fill="#5E0F0B" opacity="0.38">{flap(dark)}</path>
+      <path d={light(1)} fill="#F08A5A" opacity="0.22">{flap(light)}</path>
+      <polygon points={plumpStar(x + w * 0.47, y + h * 0.53, h * 0.31)} fill="#E9C45A" stroke="#6B3A10" strokeWidth={ink * 0.6}>
+        <animateTransform attributeName="transform" type="translate" dur={`${dur}s`} repeatCount="indefinite" values={`0 ${h * 0.025};0 ${-h * 0.025};0 ${h * 0.025}`} />
       </polygon>
+      <path d={cloth(1)} fill="none" stroke="#2A0B07" strokeWidth={ink} strokeLinejoin="round">{flap(cloth)}</path>
     </g>
   );
 };

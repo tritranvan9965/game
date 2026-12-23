@@ -881,7 +881,7 @@ test('buildGodotProjectTextFiles produces valid Godot 4 files with zero Godot 3 
   assert.ok(files['scripts/game_state.gd'].includes('auto_save_on_room_change'));
   assert.ok(files['scripts/route_map_ui.gd'].includes('signal room_selected'));
   assert.ok(files['scripts/ambient_npc.gd'].includes('player_ref'));
-  assert.ok(files['scripts/guard.gd'].includes('DETECTION_GRACE_SECONDS: float = 0.5'));
+  assert.ok(files['scripts/guard.gd'].includes('DETECTION_GRACE_SECONDS: float = 0.8'));
   assert.ok(files['scripts/guard.gd'].includes('has_shown_detection_tutorial'));
   assert.ok(files['scripts/guard.gd'].includes('quiet_relief'));
   assert.ok(files['scripts/room_controller.gd'].includes('ambush_rects'));
@@ -902,7 +902,7 @@ test('getCameraZoom tightens framing and roomNeedsNoiseMeter hides noise bar on 
 });
 
 test('stealth grace period, proximity step volume, crowded rooms, silent hide, corridor patrol, and objective targets', () => {
-  assert.equal(DETECTION_GRACE_SECONDS, 0.5);
+  assert.equal(DETECTION_GRACE_SECONDS, 0.8);
   assert.equal(computeProximityStepVolume(500, 460), 0);
   assert.ok(computeProximityStepVolume(60, 460) > computeProximityStepVolume(300, 460));
   assert.ok(computeProximityStepVolume(0, 460) <= 1);

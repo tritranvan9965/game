@@ -88,7 +88,7 @@ export function createNewGameState(playerName: string, gender: Gender): GameStat
 }
 
 export const NOISE_ALERT_THRESHOLD = 68;
-export const DETECTION_GRACE_SECONDS = 0.5;
+export const DETECTION_GRACE_SECONDS = 0.8;
 export const RUMOR_INTERVAL_SECONDS = 20.0;
 
 export const SPRINT_MAX_SECONDS = 3.0;
@@ -308,7 +308,7 @@ export function getStanceParams(stance: MoveStance): {
 } {
   switch (stance) {
     case 'sprint':
-      return { speed: 275, noiseRadius: 225, label: 'Chạy nhanh [Shift] · Ồn' };
+      return { speed: 235, noiseRadius: 225, label: 'Chạy nhanh [Shift] · Ồn' };
     case 'sneak':
       return { speed: 92, noiseRadius: 0, label: 'Rón rén [Ctrl] · Êm' };
     case 'walk':

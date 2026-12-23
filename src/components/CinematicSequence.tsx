@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
-import { Art, Confetti, FlagPole, Motes, Stage, TankScene } from './CinematicArt';
+import { Art, Confetti, FlagPole, Motes, Stage, TankScene, WavingFlag } from './CinematicArt';
 
 export type CinematicSequenceId = 'rally_17_8' | 'hoist_palace' | 'declaration_2_9' | 'tanks_retreat';
 
@@ -67,11 +67,7 @@ const CrowdSilhouettes = ({
         {flagIndices.includes(i) && (
           <g>
             <line x1={x + 18} y1={y + 30} x2={x + 22} y2={y - 108} stroke="#5B3F22" strokeWidth={4} />
-            <path
-              d={`M ${x + 22} ${y - 108} Q ${x + 56} ${y - 118} ${x + 88} ${y - 102} L ${x + 84} ${y - 60} Q ${x + 52} ${y - 74} ${x + 22} ${y - 64} Z`}
-              fill="#C82820"
-            />
-            <StarPath cx={x + 54} cy={y - 84} r={12} />
+            <WavingFlag x={x + 22} y={y - 108} w={62} h={42} dur={1.4 + (i % 4) * 0.2} />
           </g>
         )}
       </g>
@@ -100,13 +96,21 @@ const SEQUENCES: Record<CinematicSequenceId, CinematicFrame[]> = {
           <Art name="nha_hat_lon" move="left" />
           <rect width="1280" height="720" fill="#0B0A09" opacity="0.62" />
           <polygon points="480,0 800,0 940,560 340,560" fill="#F2D07B" opacity="0.14" />
-          <g className="cine-tremble">
-          <g transform="translate(560, 290) rotate(-14)">
-            <rect x="30" y="40" width="24" height="320" rx="6" fill="#4A321F" />
-            <path d="M -25 70 C 40 20, 120 40, 150 110 L 110 210 C 60 190, 20 205, -20 180 Z" fill="#B8251E" />
-            <StarPath cx={68} cy={120} r={24} />
-            <ellipse cx="42" cy="175" rx="46" ry="30" fill="#140F0C" />
-          </g>
+          <g className="cine-tremble" stroke="#140B06" strokeWidth="6" strokeLinejoin="round">
+            {/* cán tre ló ra khỏi áo */}
+            <path d="M 664 520 L 742 120 L 772 126 L 694 526 Z" fill="#8A6338" />
+            <path d="M 708 300 L 737 306 M 728 196 L 757 202" fill="none" strokeWidth="5" />
+            {/* lá cờ cuộn quanh đầu cán */}
+            <path d="M 738 128 C 790 140, 812 190, 796 250 C 786 292, 752 330, 712 352 L 690 300 C 718 262, 726 190, 738 128 Z" fill="#A8261C" />
+            <path d="M 752 150 C 772 204, 750 270, 706 322 M 784 196 C 786 250, 756 300, 718 336" fill="none" stroke="#5E0F0B" strokeWidth="7" />
+            <path d="M 764 196 l 8 18 20 2 -15 13 5 20 -18 -11 -17 11 5 -20 -15 -13 20 -2 Z" fill="#E9C45A" strokeWidth="3" />
+            {/* thân áo nâu, vạt trái đè lên lá cờ */}
+            <path d="M 330 720 C 350 500, 420 350, 560 300 L 640 250 L 720 300 C 870 350, 940 500, 960 720 Z" fill="#4E3726" />
+            <path d="M 640 250 L 712 300 L 668 470 L 648 720 L 600 720 L 590 420 Z" fill="#62462F" />
+            <path d="M 640 250 L 566 312 L 592 420 Z" fill="#D9C9A8" />
+            {/* bàn tay siết cán cờ */}
+            <path d="M 560 560 C 590 480, 636 448, 690 442 L 744 452 C 760 460, 758 484, 738 486 L 704 484 L 738 494 C 754 502, 748 526, 728 524 L 694 518 L 722 532 C 734 542, 724 562, 706 558 L 676 548 C 660 574, 636 590, 606 594 Z" fill="#D9A87C" />
+            <path d="M 704 484 L 668 480 M 694 518 L 660 510" fill="none" strokeWidth="4" />
           </g>
         </Stage>
       ),
