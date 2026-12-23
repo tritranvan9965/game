@@ -16,7 +16,7 @@ export const NewspaperModal: React.FC<{ issues: NewsIssue[]; onClose: () => void
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       e.stopImmediatePropagation();
-      if (['Enter', 'Escape', 'Space', 'KeyZ', 'KeyB'].includes(e.code)) {
+      if (['Enter', 'Escape', 'Space', 'KeyB'].includes(e.code)) {
         e.preventDefault();
         if (!e.repeat) onClose();
       } else if (e.code === 'ArrowLeft') setIndex((i) => Math.max(0, i - 1));

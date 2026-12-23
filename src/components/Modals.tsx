@@ -68,8 +68,8 @@ export const PrologueOverlay: React.FC<{
                 <div>Giữ <strong>Shift</strong> để chạy nhanh (âm lượng tăng dần, chỉ lính gần nghe khi vượt 68%) · Giữ <strong>Ctrl</strong> để rón rén êm ái.</div>
               </div>
               <div className="border border-[#EAE2D0]/20 p-3.5 bg-[#161412]">
-                <div className="font-mono-tabular text-[#D49B42] text-xs mb-1">Click chuột / Z / E / Enter</div>
-                <div>Nhấp thẳng vào nhân vật, cánh cửa hoặc vật thể ở gần (hoặc nhấn phím Z) để tương tác.</div>
+                <div className="font-mono-tabular text-[#D49B42] text-xs mb-1">Click chuột / E / Enter</div>
+                <div>Nhấp thẳng vào nhân vật, cánh cửa hoặc vật thể ở gần (hoặc nhấn phím E) để tương tác.</div>
               </div>
               <div className="border border-[#EAE2D0]/20 p-3.5 bg-[#161412]">
                 <div className="font-mono-tabular text-[#D6342A] text-xs mb-1">Đứng yên để nấp</div>
@@ -843,7 +843,7 @@ export const InterludeOverlay: React.FC<{
   React.useEffect(() => {
     const timer = window.setTimeout(onDone, 2600);
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyZ' || e.code === 'Escape') {
+      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') {
         e.preventDefault();
         onDone();
       }

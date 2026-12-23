@@ -5,7 +5,6 @@ import {
 } from './stealth';
 import {
   drawAmbientNpc,
-  drawNpcMovementPaths,
   drawRoomScenery,
   getDoorArrow,
 } from './sceneryRenderer';
@@ -116,7 +115,6 @@ export function exportRoomMapImage(options: {
   }
 
   drawRoomScenery(ctx, room.scenery, room.isNight, 0);
-  drawNpcMovementPaths(ctx, room.guards, room.ambientNpcs, room.isNight);
 
   // Room-specific architecture landmarks
   if (room.decorHint === 'gac_tro') {

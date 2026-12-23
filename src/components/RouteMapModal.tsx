@@ -189,7 +189,7 @@ export const RouteMapModal: React.FC<{
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyZ' || e.code === 'Escape' || e.code === 'KeyM') {
+      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape' || e.code === 'KeyM') {
         e.preventDefault();
         onClose();
       }

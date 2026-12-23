@@ -208,7 +208,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       {/* Keyboard hint (not needed on touch screens) */}
       {!isTouchControls && (
         <div className="hidden sm:block [@media(max-height:500px)]:hidden shrink-0 text-[11px] text-[#9E9382]/80 font-mono-tabular">
-          WASD Di chuyển · Shift Chạy · Ctrl Rón rén · Z Tương tác · Esc Tạm dừng
+          WASD Di chuyển · Shift Chạy · Ctrl Rón rén · E Tương tác · Esc Tạm dừng
         </div>
       )}
     </div>

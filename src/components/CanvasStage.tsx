@@ -36,7 +36,6 @@ import {
 } from '../engine/stealth';
 import {
   drawAmbientNpc,
-  drawNpcMovementPaths,
   drawRoomScenery,
   getDoorArrow,
   getEmotionOffset,
@@ -296,7 +295,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       keysRef.current.add(code);
 
       if (screenRef.current === 'playing' && !encounterOpenRef.current) {
-        if (code === 'KeyZ' || code === 'KeyE' || code === 'Enter') {
+        if (code === 'KeyE' || code === 'Enter') {
           if (nearbyTargetRef.current) {
             e.preventDefault();
             if (nearbyTargetRef.current.prop?.kind === 'distract') {
@@ -1178,7 +1177,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
 
       drawRoomScenery(ctx, rm.scenery, rm.isNight, timeSec);
       drawRoomArchitecture(rm, st, timeSec);
-      drawNpcMovementPaths(ctx, rm.guards, rm.ambientNpcs, rm.isNight);
 
       if (rm.lightingMode === 'sunlit') {
         const sunGrad = ctx.createRadialGradient(rm.width * 0.5, 90, 20, rm.width * 0.5, 220, rm.width * 0.7);
@@ -1438,16 +1436,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             ctx.stroke();
           }
 
-          if (prop.autoCallFlag && !st.flags[prop.autoCallFlag]) {
-            ctx.strokeStyle = 'rgba(214, 52, 42, 0.42)';
-            ctx.setLineDash([4, 4]);
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.arc(cx, cy, prop.autoCallRadius ?? 88, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.setLineDash([]);
-          }
-
           if (prop.id === 'bab_tanks') {
             ctx.fillStyle = '#383B2E';
             ctx.fillRect(prop.x + 12, prop.y - 40, 62, 34);
@@ -1567,7 +1555,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           rm.walls,
           20
         );
-        const distG = dist(playerPosRef.current, g.pos);
         if (poly.length > 2) {
           const rStart = Math.round(245 - globalDetProg * 21);
           const gStart = Math.round(224 - globalDetProg * 160);
@@ -1588,18 +1575,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           ctx.closePath();
           ctx.fill();
 
-          if (distG <= g.def.fovRange * 1.6) {
-            ctx.strokeStyle = globalDetProg > 0.1 ? 'rgba(214, 52, 42, 0.45)' : 'rgba(232, 197, 71, 0.28)';
-            ctx.lineWidth = 1;
-            ctx.setLineDash([4, 4]);
-            ctx.beginPath();
-            ctx.moveTo(g.pos.x, g.pos.y);
-            ctx.lineTo(poly[1].x, poly[1].y);
-            ctx.moveTo(g.pos.x, g.pos.y);
-            ctx.lineTo(poly[poly.length - 1].x, poly[poly.length - 1].y);
-            ctx.stroke();
-            ctx.setLineDash([]);
-          }
         }
 
         if (!drawCharacter(ctx, `guard_${g.def.kind}`, g.pos.x, g.pos.y, { flip: Math.cos(g.facing) < 0 })) {
@@ -1871,21 +1846,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           x: (objTarget.x - px) * zoom + screenPx,
           y: (objTarget.y - py) * zoom + screenPy,
         };
-      }
-
-      if (nearbyTargetRef.current && !encounterOpenRef.current) {
-        const target = nearbyTargetRef.current;
-        const tx = target.prop ? target.prop.x + target.prop.w / 2 : target.poster!.x + target.poster!.w / 2;
-        const ty = target.prop ? target.prop.y - 14 : target.poster!.y - 14;
-        ctx.fillStyle = 'rgba(11, 10, 9, 0.92)';
-        ctx.fillRect(tx - 32, ty - 14, 64, 20);
-        ctx.strokeStyle = '#D49B42';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(tx - 32, ty - 14, 64, 20);
-        ctx.fillStyle = '#EAE2D0';
-        ctx.font = 'bold 10px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(cfg.touchControlsEnabled ? 'Chạm' : 'Click / Z', tx, ty - 1);
       }
 
       ctx.restore();

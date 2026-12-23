@@ -36,40 +36,6 @@ export function getEmotionOffset(
 }
 
 /**
- * Draws dashed movement paths for guards only (ambient civilians now roam freely without fixed paths).
- */
-export function drawNpcMovementPaths(
-  ctx: CanvasRenderingContext2D,
-  guards: GuardPatrol[],
-  _ambientNpcs: AmbientNpcDef[] = [],
-  isNight: boolean
-): void {
-  for (const g of guards) {
-    if (g.waypoints.length < 2) continue;
-    ctx.save();
-    ctx.strokeStyle = isNight ? 'rgba(214, 52, 42, 0.34)' : 'rgba(184, 37, 30, 0.38)';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([6, 6]);
-    ctx.beginPath();
-    ctx.moveTo(g.waypoints[0].x, g.waypoints[0].y);
-    for (let i = 1; i < g.waypoints.length; i++) {
-      ctx.lineTo(g.waypoints[i].x, g.waypoints[i].y);
-    }
-    if (g.waypoints.length > 2) ctx.closePath();
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    for (const wp of g.waypoints) {
-      ctx.fillStyle = 'rgba(214, 52, 42, 0.48)';
-      ctx.beginPath();
-      ctx.arc(wp.x, wp.y, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-}
-
-/**
  * Draws neighborhood architecture (tiled houses, trees, utility poles, lamps, rickshaws, stalls, crates, poor figures, banners, crowd clusters).
  */
 export function drawRoomScenery(

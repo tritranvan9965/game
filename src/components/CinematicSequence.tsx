@@ -482,7 +482,7 @@ export const CinematicSequence: React.FC<CinematicSequenceProps> = ({ sequenceId
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight' || e.code === 'KeyZ') {
+      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight') {
         e.preventDefault();
         handleAdvance();
       } else if (e.code === 'Escape') {

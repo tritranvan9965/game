@@ -435,7 +435,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             className="px-3.5 sm:px-4 py-2.5 bg-[#0B0A09]/95 border border-[#D49B42] text-xs sm:text-sm text-[#EAE2D0] hover:bg-[#B8251E] transition-colors shadow-lg flex items-center max-w-full"
           >
             <span className="font-mono-tabular text-[#D49B42] mr-2 shrink-0">
-              {showTouch ? '[Chạm]' : '[Click / Z]'}
+              {showTouch ? '[Chạm]' : '[Click / E]'}
             </span>
             <span className={showTouch ? 'line-clamp-2 text-left' : 'truncate'}>{nearbyTarget.label}</span>
           </button>

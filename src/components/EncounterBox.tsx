@@ -139,7 +139,7 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'KeyZ' || e.code === 'KeyE' || e.code === 'Space') {
+      if (e.code === 'KeyE' || e.code === 'Space') {
         if (!isAllLinesFinished || pendingClose) {
           e.preventDefault();
           advanceTextOrClose();
