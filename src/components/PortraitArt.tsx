@@ -254,6 +254,7 @@ const DrawnPortrait: React.FC<PortraitProps> = ({
           />
         ))}
       </g>
+      <g key={portrait} className="animate-portrait-enter">
       <g className={animClass}>
         <g className={isSpeaking && portrait !== 'narrator' ? 'animate-portrait-speaking' : ''}>
           {renderCharacter()}
@@ -268,16 +269,18 @@ const DrawnPortrait: React.FC<PortraitProps> = ({
           )}
           {/* Animated talking mouth while typewriter line reveals */}
           {isSpeaking && portrait !== 'narrator' && (
-            <ellipse
-              cx="50"
-              cy={portrait === 'linh_gac' || portrait === 'linh_nhat' ? '61' : portrait === 'cau_be_bao' || portrait === 'em_be' ? '58' : '59'}
-              rx="3.4"
-              ry="2.6"
-              fill="#2B1B18"
-              stroke="#161412"
-              strokeWidth="0.6"
-              className="animate-mouth-talk"
-            />
+            <g className="animate-mouth-talk">
+              <ellipse
+                cx="50"
+                cy={portrait === 'linh_gac' || portrait === 'linh_nhat' ? '61' : portrait === 'cau_be_bao' || portrait === 'em_be' ? '58' : '59'}
+                rx="3.8"
+                ry="3"
+                fill="#2B1B18"
+                stroke="#161412"
+                strokeWidth="0.8"
+              />
+              <rect x="47.6" y={portrait === 'linh_gac' || portrait === 'linh_nhat' ? 58.6 : portrait === 'cau_be_bao' || portrait === 'em_be' ? 55.6 : 56.6} width="4.8" height="1.2" fill="#F4EEDD" />
+            </g>
           )}
           {/* Animated falling tears */}
           {mood === 'tears' && portrait !== 'narrator' && (
@@ -287,6 +290,7 @@ const DrawnPortrait: React.FC<PortraitProps> = ({
             </g>
           )}
         </g>
+      </g>
       </g>
       {/* Crisp ink inner corner brackets */}
       <g stroke={accent} strokeOpacity="0.65" strokeWidth="1.4" fill="none">
@@ -376,7 +380,11 @@ const DrawnItemSketch: React.FC<{ sketchType: InventoryItem['sketchType'] }> = (
 
 export const PortraitArt: React.FC<PortraitProps> = (props) => {
   const skin = useTexture(`portraits/${props.portrait}`);
-  return skin ? <img src={skin.src} alt="" className="w-full h-full object-cover bg-[#13110F]" /> : <DrawnPortrait {...props} />;
+  return skin ? (
+    <img key={props.portrait} src={skin.src} alt="" className={`w-full h-full object-cover bg-[#13110F] ${props.isSpeaking ? 'animate-portrait-speaking' : 'animate-portrait-calm'}`} />
+  ) : (
+    <DrawnPortrait {...props} />
+  );
 };
 
 export const ItemSketchArt: React.FC<{ sketchType: InventoryItem['sketchType'] }> = (props) => {

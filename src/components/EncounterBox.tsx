@@ -8,6 +8,7 @@ import {
   SettingsState,
 } from '../types/game';
 import { PortraitArt } from './PortraitArt';
+import { WavingFlag } from './CinematicArt';
 import { soundEngine } from '../audio/soundEngine';
 
 interface EncounterBoxProps {
@@ -76,6 +77,14 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
 
   const fullCurrentLine = activeLines[lineIndex] || '';
   const delayMs = getTextDelayMs(settings.textSpeed);
+
+  // Nhân vật vẫn mấp máy một lúc kể cả khi chữ hiện tức thì
+  const [talking, setTalking] = useState(false);
+  useEffect(() => {
+    setTalking(true);
+    const id = window.setTimeout(() => setTalking(false), Math.min(3200, Math.max(800, fullCurrentLine.length * 36)));
+    return () => window.clearTimeout(id);
+  }, [fullCurrentLine]);
 
   // Typewriter effect
   useEffect(() => {
@@ -308,7 +317,7 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
               portrait={currentStep.portrait}
               mood={mood}
               gender={gameState.gender}
-              isSpeaking={!isLineFinished}
+              isSpeaking={!isLineFinished || talking}
             />
           </div>
         </div>
@@ -429,6 +438,12 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
                   <span>{rallyPhase === 3 ? 'GIƯƠNG CỜ NGAY!' : 'ĐANG CHỜ...'}</span>
                 </div>
               </div>
+              {rallyPhase === 3 && (
+                <svg viewBox="0 0 320 70" className="cine-unfurl w-full h-[70px] [@media(max-height:500px)]:!h-[44px] mb-2" style={{ transformOrigin: 'top' }} aria-hidden="true">
+                  <rect x="90" y="0" width="140" height="5" fill="#8E683E" />
+                  <WavingFlag x={100} y={8} w={120} h={56} />
+                </svg>
+              )}
               <div className="flex flex-wrap gap-3">
                 <button
                   type="button"
@@ -467,6 +482,13 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
                   style={{ width: `${hoistProgress}%` }}
                 />
               </div>
+              <svg viewBox="0 0 320 92" className="w-full h-[92px] [@media(max-height:500px)]:!h-[56px] mb-2 bg-gradient-to-b from-[#1B4E80] to-[#D9B572]" aria-hidden="true">
+                <rect x="96" y="8" width="5" height="84" fill="#EDE4CC" />
+                <circle cx="98.5" cy="7" r="5" fill="#F2C86A" />
+                <g style={{ transform: `translateY(${(1 - hoistProgress / 100) * 52}px)`, transition: 'transform 0.6s cubic-bezier(0.3, 1.3, 0.5, 1)' }}>
+                  <WavingFlag x={101} y={10} w={82} h={30} />
+                </g>
+              </svg>
               <div className="flex items-center justify-between gap-3">
                 <span className="text-xs text-[#9E9382] font-mono-tabular">
                   Độ cao lá cờ trên cột Phủ Khâm sai: {hoistProgress}%

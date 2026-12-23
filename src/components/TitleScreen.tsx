@@ -86,11 +86,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             Hà Nội, Mùa Thu 1945
           </div>
           <svg viewBox="0 0 370 104" className="w-full max-w-[340px] h-auto" role="img" aria-label="Ngọn Lửa Dưới Tro Tàn">
-            <rect x="0" y="6" width="7" height="94" fill="#B8251E" />
-            <text x="22" y="44" fill="#EAE2D0" fontFamily="Playfair Display, Georgia, serif" fontWeight="800" fontSize="42">
+            <rect className="title-bar" x="0" y="6" width="7" height="94" fill="#B8251E" />
+            <text className="title-line" x="22" y="44" fill="#EAE2D0" fontFamily="Playfair Display, Georgia, serif" fontWeight="800" fontSize="42">
               NGỌN LỬA
             </text>
-            <text x="22" y="94" fill="#EAE2D0" fontFamily="Playfair Display, Georgia, serif" fontWeight="700" fontSize={38}>
+            <text className="title-line title-line-2" x="22" y="94" fill="#EAE2D0" fontFamily="Playfair Display, Georgia, serif" fontWeight="700" fontSize={38}>
               DƯỚI TRO TÀN
             </text>
           </svg>
@@ -151,7 +151,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </button>
           </div>
         ) : (
-          <nav aria-label="Menu chính" className="flex flex-col gap-2">
+          <nav aria-label="Menu chính" className="menu-stagger flex flex-col gap-2">
             {hasAnySave && (
               <button
                 type="button"

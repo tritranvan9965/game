@@ -73,9 +73,17 @@ export const DeclarationPlayer: React.FC = () => {
             key={p.src}
             src={p.src}
             alt={p.caption}
-            className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-1000 ${i === index ? 'opacity-100' : 'opacity-0'}`}
+            className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-1000 ${i === index ? 'opacity-100 decl-zoom' : 'opacity-0'}`}
+            style={{ animationPlayState: playing ? 'running' : 'paused' }}
           />
         ))}
+        {playing && (
+          <div className="absolute bottom-2 left-3 flex items-end gap-1 h-6 pointer-events-none" aria-hidden="true">
+            {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+              <span key={i} className="decl-bar w-1 bg-[#E8C547]" style={{ animationDelay: `${-i * 0.17}s` }} />
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3 px-3 py-2 border-t border-[#EAE2D0]/15">

@@ -1,3 +1,4 @@
+import { drawFigure, gait } from './figures';
 import { drawCharacter, drawScenery } from './texturePack';
 import { AmbientNpcDef, GuardPatrol, InteractableProp, NpcEmotion, Point, RoomDef, SceneryPropDef } from '../types/game';
 
@@ -350,12 +351,20 @@ export function drawAmbientNpc(
   }
 
   if (!skinned) {
-    ctx.fillStyle = def.color;
-    ctx.fillRect(pos.x - 6 + dx, pos.y - 5 + dy, 12, 15);
-    ctx.fillStyle = '#EAE2D0';
-    ctx.beginPath();
-    ctx.arc(pos.x + dx, pos.y - 10 + dy, 6.5, 0, Math.PI * 2);
-    ctx.fill();
+    const step = gait(def.id, pos.x, pos.y);
+    const t = opts?.timeSec ?? 0;
+    const seed = opts?.phase ?? 0;
+    drawFigure(
+      ctx,
+      pos.x + dx,
+      pos.y + emo.dy,
+      {
+        coat: def.color,
+        hat: def.role === 'vendor' || def.role === 'worker' ? 'non_la' : def.role === 'student' ? 'mu_phot' : 'toc',
+        hatColor: def.role === 'vendor' || def.role === 'worker' ? '#C9AE72' : undefined,
+      },
+      { t, seed, moving: step.moving, phase: step.phase, dir: step.dir, wave: Boolean(opts?.isChatting) || (def.role === 'crowd' && !step.moving && Math.sin(t * 0.7 + seed * 5) > 0.55) }
+    );
   }
 
   if (def.emotion === 'fear') {

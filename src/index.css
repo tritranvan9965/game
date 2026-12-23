@@ -200,15 +200,28 @@
 }
 
 @keyframes mouthTalk {
-  0%, 100% { transform: scaleY(0.28); opacity: 0.72; }
-  30% { transform: scaleY(1.0); opacity: 0.96; }
-  55% { transform: scaleY(0.5); opacity: 0.85; }
-  78% { transform: scaleY(1.12); opacity: 0.98; }
+  0%, 100% { transform: scale(1, 0.2); }
+  12% { transform: scale(1, 1.05); }
+  23% { transform: scale(0.8, 0.45); }
+  34% { transform: scale(1.15, 0.8); }
+  47% { transform: scale(1, 0.15); }
+  58% { transform: scale(0.65, 1.2); }
+  71% { transform: scale(1.1, 0.35); }
+  85% { transform: scale(1, 0.9); }
 }
 
+/* Đầu gật, người nghiêng qua lại trong khung khi nói */
 @keyframes portraitSpeakBob {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-2.4px); }
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  18% { transform: translate(1.6px, -2.4px) rotate(1.6deg); }
+  36% { transform: translate(2.4px, 0.4px) rotate(0.4deg); }
+  55% { transform: translate(-0.6px, -1.8px) rotate(-1.4deg); }
+  76% { transform: translate(-2.2px, 0.6px) rotate(-0.6deg); }
+}
+
+@keyframes portraitEnter {
+  from { transform: translateX(-22px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
 }
 
 @keyframes objectiveFadeOut {
@@ -225,11 +238,16 @@
 .animate-mouth-talk {
   transform-box: fill-box;
   transform-origin: center;
-  animation: mouthTalk 0.24s ease-in-out infinite;
+  animation: mouthTalk 1.05s linear infinite;
 }
 
 .animate-portrait-speaking {
-  animation: portraitSpeakBob 0.34s ease-in-out infinite;
+  transform-origin: 50% 90%;
+  animation: portraitSpeakBob 1.9s ease-in-out infinite;
+}
+
+.animate-portrait-enter {
+  animation: portraitEnter 0.35s ease-out both;
 }
 
 .objective-fade-out {
@@ -290,6 +308,7 @@
   .animate-portrait-tense,
   .animate-portrait-tears,
   .animate-portrait-speaking,
+  .animate-portrait-enter,
   .animate-mouth-talk,
   .animate-tear-drop,
   .animate-eye-blink,
@@ -315,4 +334,78 @@
     overflow-y: auto;
     padding: 12px 16px;
   }
+}
+
+/* ===== Cảnh cắt ===== */
+.cine-frame { animation: fadeInQuick 0.7s ease-out both; }
+.cine-caption { animation: cineCaption 0.6s 0.15s ease-out both; }
+.cine-pan-in { transform-origin: 640px 360px; animation: cinePanIn 12s ease-out both; }
+.cine-pan-out { transform-origin: 640px 360px; animation: cinePanOut 12s ease-out both; }
+.cine-pan-left { transform-origin: 640px 360px; animation: cinePanLeft 12s ease-in-out both; }
+.cine-bob { animation: cineBob 2.8s ease-in-out infinite; }
+.cine-fall { transform-box: fill-box; transform-origin: center; animation: cineFall 5s linear infinite; }
+.cine-mote { animation: cineMote 8s ease-in-out infinite; }
+.cine-unfurl { animation: cineUnfurl 1.8s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+.cine-tremble { animation: cineTremble 0.9s ease-in-out infinite; }
+.cine-ring { animation: cineRing 2.2s ease-out infinite; opacity: 0; }
+.cine-bird { animation: cineBird 3s ease-in-out infinite; }
+.cine-idle { animation: cineIdle 0.14s linear infinite; }
+.cine-aim { animation: cineAim 3.4s ease-in-out infinite; }
+.cine-droop { animation: cineDroop 2.6s 0.5s ease-in-out both; }
+.cine-drive { animation: cineDrive 7s 0.3s cubic-bezier(0.5, 0, 0.9, 0.8) both; }
+.cine-smoke { transform-box: fill-box; transform-origin: center; animation: cineSmoke 1.5s ease-out infinite; }
+.cine-gate-l { animation: cineGate 2.4s 1.8s ease-in-out both; }
+.cine-gate-r { animation: cineGate 2.4s 1.8s ease-in-out both; }
+
+@keyframes cineCaption { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes cinePanIn { from { transform: scale(1); } to { transform: scale(1.14); } }
+@keyframes cinePanOut { from { transform: scale(1.16); } to { transform: scale(1.01); } }
+@keyframes cinePanLeft { from { transform: scale(1.12) translateX(34px); } to { transform: scale(1.12) translateX(-34px); } }
+@keyframes cineBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes cineFall { from { transform: translate(0, 0) rotate(0deg); } to { transform: translate(-90px, 770px) rotate(720deg); } }
+@keyframes cineMote { 0%, 100% { transform: translate(0, 0); opacity: 0.1; } 50% { transform: translate(24px, -36px); opacity: 0.75; } }
+@keyframes cineUnfurl { from { transform: scaleY(0.04); } to { transform: scaleY(1); } }
+@keyframes cineTremble { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(2px, -5px); } 65% { transform: translate(-2px, 2px); } }
+@keyframes cineRing { 0% { transform: scale(0.4); opacity: 0.7; } 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes cineBird { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(22px, -18px); } }
+@keyframes cineIdle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.5px); } }
+@keyframes cineAim { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(3deg); } }
+@keyframes cineDroop { from { transform: rotate(0deg); } to { transform: rotate(-13deg); } }
+@keyframes cineDrive { from { transform: translateX(0); } to { transform: translateX(980px); } }
+@keyframes cineSmoke { from { transform: translate(0, 0) scale(0.5); opacity: 0.8; } to { transform: translate(-130px, -46px) scale(2.2); opacity: 0; } }
+@keyframes cineGate { from { transform: scaleX(1); } to { transform: scaleX(0.12); } }
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="cine-"] { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; }
+}
+
+/* ===== Menu, hộp thoại, thiết lập ===== */
+.decl-zoom { animation: declZoom 12s ease-in-out infinite alternate; }
+.decl-bar { height: 100%; transform-origin: bottom; animation: declBar 0.8s ease-in-out infinite; }
+.title-bar { transform-origin: 0 100px; animation: titleBar 0.7s ease-out both; }
+.title-line { animation: titleLine 0.8s 0.25s ease-out both, titleGlow 4.5s 1.4s ease-in-out infinite; }
+.title-line-2 { animation-delay: 0.55s, 2s; }
+.menu-stagger > * { animation: riseIn 0.45s ease-out backwards; }
+.menu-stagger > *:nth-child(2) { animation-delay: 0.1s; }
+.menu-stagger > *:nth-child(3) { animation-delay: 0.2s; }
+.menu-stagger button, [role="dialog"] button { transition: transform 0.16s ease, background-color 0.16s, border-color 0.16s, color 0.16s, filter 0.16s; }
+.menu-stagger button:hover, [role="dialog"] button:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
+.menu-stagger button:active, [role="dialog"] button:active:not(:disabled) { transform: translateY(1px) scale(0.97); }
+[role="dialog"].fixed:not(.bottom-0) > .paper-giay-do, [role="dialog"].fixed:not(.bottom-0) > .ink-panel { animation: panelIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) both; }
+[role="dialog"] .paper-giay-do .space-y-5 > * { animation: riseIn 0.4s ease-out backwards; }
+[role="dialog"] .paper-giay-do .space-y-5 > *:nth-child(2) { animation-delay: 0.07s; }
+[role="dialog"] .paper-giay-do .space-y-5 > *:nth-child(3) { animation-delay: 0.14s; }
+[role="dialog"] .paper-giay-do .space-y-5 > *:nth-child(4) { animation-delay: 0.21s; }
+[role="dialog"] .paper-giay-do .space-y-5 > *:nth-child(5) { animation-delay: 0.28s; }
+
+@keyframes declZoom { from { transform: scale(1); } to { transform: scale(1.1); } }
+@keyframes declBar { 0%, 100% { transform: scaleY(0.2); } 50% { transform: scaleY(1); } }
+@keyframes titleBar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes titleLine { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+@keyframes titleGlow { 0%, 100% { filter: none; } 50% { filter: drop-shadow(0 0 5px rgba(232, 150, 60, 0.6)); } }
+@keyframes riseIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes panelIn { from { opacity: 0; transform: translateY(26px) scale(0.96) rotate(-0.6deg); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .decl-zoom, .decl-bar, .title-bar, .title-line, .menu-stagger > *, [role="dialog"] .ink-panel, [role="dialog"] .paper-giay-do, [role="dialog"] .paper-giay-do .space-y-5 > * { animation: none !important; }
 }

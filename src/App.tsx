@@ -1021,6 +1021,9 @@ export default function App() {
   const handleCloseEncounter = useCallback(() => {
     const closingId = activeEncounterId;
     setActiveEncounterId(null);
+    if (closingId === 'enc_ch3_barracks' && gameState.flags.passedBarracksCh3 && !gameState.freeRoamMode) {
+      setActiveCinematic('tanks_retreat');
+    }
     if (closingId === 'enc_bd_finale') {
       soundEngine.playStampSuccess();
       setActiveCinematic('declaration_2_9');

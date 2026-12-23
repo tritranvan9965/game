@@ -1,3 +1,4 @@
+import { burst, drawFigure, drawTank, gait, Particle, stepParticles, TANK_RETREAT_SECONDS } from '../engine/figures';
 import { drawCharacter, drawObject, fillTile, getTexture } from '../engine/texturePack';
 import React, { useEffect, useRef } from 'react';
 import {
@@ -82,6 +83,8 @@ interface CanvasStageProps {
   onStanceChange?: (stance: MoveStance) => void;
   introPhase?: 'none' | 'zooming_window' | 'blackout' | 'brighten_zoom_character';
 }
+
+const isTankWall = (w: { x: number; y: number }) => w.x === 1032 && w.y === 360;
 
 export const CanvasStage: React.FC<CanvasStageProps> = ({
   screenState,
@@ -192,6 +195,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const lastNearbyIdRef = useRef<string | null>(null);
   const nearbyTargetRef = useRef<ActivePromptTarget | null>(null);
   const walkPhaseRef = useRef<number>(0);
+  const particlesRef = useRef<Particle[]>([]);
+  const shakeRef = useRef(0);
+  const flashRef = useRef(0);
+  const tankRetreatRef = useRef(0);
+  const progressRef = useRef<{ room: string; docs: number; posters: number; flags: number } | null>(null);
   const hazardMessageCooldownRef = useRef<number>(0);
   const noiseRippleRef = useRef<{ x: number; y: number; age: number; duration: number; maxR?: number } | null>(null);
   const playerFacingRef = useRef<Point>({ x: 0, y: 1 });
@@ -424,6 +432,42 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         ctx.fillStyle = 'rgba(234, 226, 208, 0.22)';
         ctx.fillRect(px, py, d.s, d.s);
       }
+      // Trăng, mây, lính tuần đi ngang và tàn lửa bay lên
+      const moonX = winX + winW * 0.74;
+      ctx.fillStyle = 'rgba(234, 226, 208, 0.55)';
+      ctx.beginPath();
+      ctx.arc(moonX, winY + winH * 0.17, 15, 0, Math.PI * 2);
+      ctx.fill();
+      for (let i = 0; i < 3; i++) {
+        const cl = winX - 90 + ((timeSec * (7 + i * 3) + i * 190) % (winW + 180));
+        ctx.fillStyle = 'rgba(11, 10, 9, 0.62)';
+        ctx.beginPath();
+        ctx.ellipse(cl, winY + winH * (0.14 + i * 0.07), 62 - i * 9, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const walkX = winX - 40 + ((timeSec * 22) % (winW + 260));
+      const step = Math.sin(timeSec * 6) * 5;
+      ctx.strokeStyle = '#050403';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(walkX, winY + winH - 54);
+      ctx.lineTo(walkX - step, winY + winH - 26);
+      ctx.moveTo(walkX, winY + winH - 54);
+      ctx.lineTo(walkX + step, winY + winH - 26);
+      ctx.moveTo(walkX, winY + winH - 54);
+      ctx.lineTo(walkX, winY + winH - 80);
+      ctx.moveTo(walkX - 7, winY + winH - 60);
+      ctx.lineTo(walkX + 12, winY + winH - 96);
+      ctx.stroke();
+      ctx.fillStyle = '#050403';
+      ctx.beginPath();
+      ctx.arc(walkX, winY + winH - 87, 7, 0, Math.PI * 2);
+      ctx.fill();
+      for (let i = 0; i < 22; i++) {
+        const age = (timeSec * (0.09 + (i % 5) * 0.014) + i * 0.173) % 1;
+        ctx.fillStyle = `rgba(${i % 3 ? '232, 150, 60' : '214, 52, 42'}, ${(1 - age) * 0.8})`;
+        ctx.fillRect(winX + ((i * 97) % winW) + Math.sin(timeSec * 1.4 + i) * 16, winY + winH - age * winH, 2.4, 2.4);
+      }
       ctx.restore();
 
       ctx.strokeStyle = '#1B1713';
@@ -462,7 +506,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       ctx.fill();
 
       const silX = winX + winW * 0.28;
-      const silY = winY + winH;
+      const silY = winY + winH + Math.sin(timeSec * 1.7) * 2.2;
       ctx.fillStyle = '#090807';
       ctx.beginPath();
       ctx.ellipse(silX, silY - 118, 22, 26, 0, 0, Math.PI * 2);
@@ -701,17 +745,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         ctx.lineWidth = 2;
         ctx.strokeRect(932, 404, 344, 68);
       } else if (rm.decorHint === 'bao_an_binh') {
-        // Central Japanese tank barricade artwork
-        ctx.fillStyle = '#3C4238';
-        ctx.fillRect(1032, 360, 144, 112);
-        ctx.strokeStyle = '#C99B48';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(1032, 360, 144, 112);
-        // Turret & gun barrel facing west toward crowd
-        ctx.fillStyle = '#4F574A';
-        ctx.fillRect(1068, 384, 72, 64);
-        ctx.fillStyle = '#252923';
-        ctx.fillRect(994, 410, 74, 12);
+        // Hai xe tăng chắn ngã tư; thương lượng xong thì hạ nòng và rút đi
+        drawTank(ctx, 1062, 362, timeSec, tankRetreatRef.current, 1);
+        drawTank(ctx, 1062, 420, timeSec, tankRetreatRef.current, 3);
       } else if (rm.decorHint === 'phu_kham_sai') {
         // Grand courtyard flagpole plinth
         ctx.fillStyle = '#73685A';
@@ -779,7 +815,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           playerFacingRef.current = { x: vx, y: vy };
           const speed = stanceCfg.speed;
           const prev = playerPosRef.current;
-          const next = moveWithWallCollision(prev, vx * speed * dt, vy * speed * dt, 13, rm.walls, rm.width, rm.height);
+          const next = moveWithWallCollision(prev, vx * speed * dt, vy * speed * dt, 13, st.flags.passedBarracksCh3 ? rm.walls.filter((w) => !isTankWall(w)) : rm.walls, rm.width, rm.height);
           if (dist(prev, next) > 0.2) {
             isMoving = true;
             playerPosRef.current = next;
@@ -1045,6 +1081,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             caughtCooldownRef.current = ESCAPE_GRACE_SECONDS;
             escapeGraceRef.current = true;
             soundEngine.playAlertCaught();
+            burst(particlesRef.current, 'alert', playerPosRef.current.x, playerPosRef.current.y);
+            shakeRef.current = 0.45;
+            flashRef.current = 0.6;
             callbacksRef.current.onGuardCaught(spotterLabel || 'Lính tuần');
           }
         } else {
@@ -1096,7 +1135,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         }
 
         for (const prop of rm.props) {
-          if (prop.id === 'bd_beggar' && !st.flags.sharedTaroCh1) continue;
+          if (prop.id === 'bab_tanks' && st.flags.passedBarracksCh3 && tankRetreatRef.current >= 1) continue;
+        if (prop.id === 'bd_beggar' && !st.flags.sharedTaroCh1) continue;
           if (prop.id === 'bd_child' && !st.flags.helpedChildCh3) continue;
           const center = { x: prop.x + prop.w / 2, y: prop.y + prop.h / 2 };
           const d = dist(playerPosRef.current, center);
@@ -1167,6 +1207,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       }
 
       for (const wall of rm.walls) {
+        if (rm.decorHint === 'bao_an_binh' && isTankWall(wall)) continue;
         if (fillTile(ctx, rm.isNight ? 'wall_night' : 'wall_day', wall.x, wall.y, wall.w, wall.h)) continue;
         ctx.fillStyle = rm.isNight ? '#24201B' : '#574A3A';
         ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
@@ -1266,6 +1307,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       }
 
       for (const prop of rm.props) {
+        if (prop.id === 'bab_tanks' && st.flags.passedBarracksCh3 && tankRetreatRef.current >= 1) continue;
         if (prop.id === 'bd_beggar' && !st.flags.sharedTaroCh1) continue;
         if (prop.id === 'bd_child' && !st.flags.helpedChildCh3) continue;
 
@@ -1380,43 +1422,29 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           ctx.ellipse(cx, cy + 14, 13, 6, 0, 0, Math.PI * 2);
           ctx.fill();
 
-          // Subtle flowing scarf/ribbon behind interactive NPCs
-          ctx.strokeStyle = isLeader ? '#D6342A' : '#8E2B26';
-          ctx.lineWidth = 2.6;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(cx + emo.dx, cy - 5 + emo.dy + npcBreath);
-          ctx.quadraticCurveTo(cx + emo.dx - 5 + npcSway * 0.6, cy + 2 + emo.dy, cx + emo.dx - 7 + npcSway, cy + 8 + emo.dy);
-          ctx.stroke();
-
-          ctx.fillStyle = isLeader ? '#B8251E' : '#C9BEA8';
-          ctx.fillRect(cx - 8 + emo.dx, cy - 6 + emo.dy + npcBreath, 16, 18 - npcBreath * 0.4);
-          ctx.strokeStyle = '#0B0A09';
-          ctx.lineWidth = 1.2;
-          ctx.strokeRect(cx - 8 + emo.dx, cy - 6 + emo.dy + npcBreath, 16, 18 - npcBreath * 0.4);
-
-          ctx.fillStyle = '#EAE2D0';
-          ctx.beginPath();
-          ctx.arc(cx + emo.dx, cy - 12 + emo.dy + npcBreath * 1.1, 8, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#0B0A09';
-          ctx.lineWidth = 1.2;
-          ctx.stroke();
-
-          // Expressive blinking dark ink eyes (never red)
-          if (npcBlink) {
-            ctx.strokeStyle = '#181614';
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.moveTo(cx - 4 + emo.dx, cy - 12 + emo.dy + npcBreath * 1.1);
-            ctx.lineTo(cx - 1.5 + emo.dx, cy - 12 + emo.dy + npcBreath * 1.1);
-            ctx.moveTo(cx + 1.5 + emo.dx, cy - 12 + emo.dy + npcBreath * 1.1);
-            ctx.lineTo(cx + 4 + emo.dx, cy - 12 + emo.dy + npcBreath * 1.1);
-            ctx.stroke();
+          if (prop.id === 'bab_tanks') {
+            // Lính Nhật chắn đường, rút cùng xe
+            const r = tankRetreatRef.current;
+            if (r < 1) {
+              ctx.globalAlpha = 1 - Math.max(0, r - 0.6) / 0.4;
+              for (const [i, oy] of [-30, 6, 42].entries()) {
+                const sx = cx + Math.max(0, r - 0.25) * 240;
+                drawFigure(ctx, sx, cy + oy, { coat: '#5B5636', hat: 'mu_linh', hatColor: '#3E3A22', rifle: true },
+                  { t: timeSec, seed: i * 2.1, moving: r > 0.25, phase: timeSec * 9 + i, dir: r > 0.25 ? 1 : -1 });
+              }
+              ctx.globalAlpha = 1;
+            }
           } else {
-            ctx.fillStyle = '#181614';
-            ctx.fillRect(cx - 3.6 + emo.dx, cy - 13 + emo.dy + npcBreath * 1.1, 2, 2.2);
-            ctx.fillRect(cx + 1.6 + emo.dx, cy - 13 + emo.dy + npcBreath * 1.1, 2, 2.2);
+            const talking = isNear && dist(playerPosRef.current, { x: cx, y: cy }) < 90;
+            drawFigure(
+              ctx,
+              cx + emo.dx,
+              cy + emo.dy,
+              isLeader
+                ? { coat: '#B8251E', hat: 'khan' }
+                : { coat: prop.id.includes('beggar') ? '#6E6252' : '#C9BEA8', hat: (cx | 0) % 3 === 0 ? 'non_la' : 'toc', hatColor: (cx | 0) % 3 === 0 ? '#C9AE72' : undefined },
+              { t: timeSec, seed: cx * 0.05, moving: false, phase: 0, dir: playerPosRef.current.x < cx ? -1 : 1, wave: talking }
+            );
           }
 
           if (effEmotion === 'fear') {
@@ -1436,14 +1464,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             ctx.stroke();
           }
 
-          if (prop.id === 'bab_tanks') {
-            ctx.fillStyle = '#383B2E';
-            ctx.fillRect(prop.x + 12, prop.y - 40, 62, 34);
-            ctx.fillRect(prop.x + 12, prop.y + 62, 62, 34);
-            ctx.fillStyle = '#1E1F18';
-            ctx.fillRect(prop.x - 16, prop.y - 26, 36, 7);
-            ctx.fillRect(prop.x - 16, prop.y + 75, 36, 7);
-          }
         } else if (prop.kind === 'flag_stack' || prop.kind === 'flagpole') {
           ctx.fillStyle = '#B8251E';
           ctx.fillRect(prop.x + 8, prop.y + 8, prop.w - 16, prop.h - 16);
@@ -1451,6 +1471,23 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           ctx.beginPath();
           ctx.arc(cx, cy, 6, 0, Math.PI * 2);
           ctx.fill();
+          const top = prop.y - 30;
+          ctx.strokeStyle = '#9E7B4F';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx, top);
+          ctx.stroke();
+          ctx.fillStyle = '#D6342A';
+          ctx.beginPath();
+          ctx.moveTo(cx, top);
+          for (let i = 0; i <= 8; i++) ctx.lineTo(cx + i * 4.5, top + Math.sin(timeSec * 6 - i * 0.8) * i * 0.45);
+          for (let i = 8; i >= 0; i--) ctx.lineTo(cx + i * 4.5, top + 22 + Math.sin(timeSec * 6 - i * 0.8) * i * 0.45);
+          ctx.fill();
+          ctx.fillStyle = '#F6D155';
+          ctx.font = '13px serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('★', cx + 17, top + 16 + Math.sin(timeSec * 6 - 3) * 1.6);
         } else if (prop.kind === 'distract') {
           // Metallic trash bin / bucket distraction prop
           ctx.fillStyle = 'rgba(0,0,0,0.42)';
@@ -1578,13 +1615,21 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         }
 
         if (!drawCharacter(ctx, `guard_${g.def.kind}`, g.pos.x, g.pos.y, { flip: Math.cos(g.facing) < 0 })) {
-          ctx.fillStyle = g.def.kind === 'mat_tham' ? '#4C4338' : '#333829';
+          const step = gait(`${rm.id}:${g.def.id}`, g.pos.x, g.pos.y);
+          const plain = g.def.kind === 'mat_tham';
+          ctx.fillStyle = 'rgba(0,0,0,0.5)';
           ctx.beginPath();
-          ctx.arc(g.pos.x, g.pos.y, 12, 0, Math.PI * 2);
+          ctx.ellipse(g.pos.x, g.pos.y + 14, 11, 5, 0, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = '#B8251E';
-          ctx.lineWidth = 2;
-          ctx.stroke();
+          drawFigure(
+            ctx,
+            g.pos.x,
+            g.pos.y,
+            plain
+              ? { coat: '#4C4338', hat: 'mu_phot', hatColor: '#1F1B17' }
+              : { coat: '#535C3C', hat: 'mu_linh', hatColor: '#3A4128', rifle: true, torch: rm.isNight },
+            { t: timeSec, seed: g.def.id.length * 1.7, moving: step.moving, phase: step.phase, dir: Math.cos(g.facing) < 0 ? -1 : 1 }
+          );
         }
 
         // Multi-state Guard AI indicators
@@ -1848,6 +1893,29 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         };
       }
 
+      // Phần thưởng mới nhận thì bung hạt tại chỗ người chơi
+      const now = {
+        room: rm.id,
+        docs: st.unlockedDocs.length + st.foundSecrets.length + st.inventoryIds.length,
+        posters: st.flags.postedWalls.length,
+        flags: Object.values(st.flags).filter((v) => v === true).length,
+      };
+      const was = progressRef.current;
+      if (!was || was.room !== now.room) {
+        tankRetreatRef.current = st.flags.passedBarracksCh3 ? 1 : 0;
+      } else {
+        const gained = (a: number, b: number) => a > b && a - b <= 8;
+        if (gained(now.posters, was.posters)) burst(particlesRef.current, 'paper', px, py);
+        if (gained(now.docs, was.docs)) burst(particlesRef.current, 'star', px, py);
+        else if (gained(now.flags, was.flags)) burst(particlesRef.current, 'spark', px, py);
+      }
+      progressRef.current = now;
+      if (!st.flags.passedBarracksCh3) tankRetreatRef.current = 0;
+      else if (!encounterOpenRef.current && tankRetreatRef.current < 1) {
+        tankRetreatRef.current = Math.min(1, tankRetreatRef.current + dt / TANK_RETREAT_SECONDS);
+      }
+      stepParticles(ctx, particlesRef.current, dt);
+
       ctx.restore();
 
       // Clear Day vs Night lighting contrast (with progressive chapter gamma & ambush sight scaling)
@@ -1977,6 +2045,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           // Walls visible only inside live sight radius
           mctx.fillStyle = rm.isNight ? '#5C5246' : '#8A7B64';
           for (const wall of rm.walls) {
+            if (st.flags.passedBarracksCh3 && isTankWall(wall)) continue;
             mctx.fillRect(mcx + (wall.x - px) * scale, mcy + (wall.y - py) * scale, Math.max(2, wall.w * scale), Math.max(2, wall.h * scale));
           }
 
@@ -2123,6 +2192,21 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         ctx.strokeRect(8, 8, w - 16, h - 16);
       }
 
+      if (flashRef.current > 0) {
+        flashRef.current = Math.max(0, flashRef.current - dt * 1.3);
+        ctx.fillStyle = `rgba(184, 37, 30, ${flashRef.current * 0.55})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+      // Giấy đỏ vàng bay trên các quảng trường ngày khởi nghĩa
+      if (rm.id === 'ch3_xuat_quan' || rm.id === 'ch3_phu_kham_sai' || rm.id === 'ch3_ba_dinh') {
+        for (let i = 0; i < 46; i++) {
+          const fall = (timeSec * (0.06 + (i % 5) * 0.012) + i * 0.137) % 1;
+          ctx.fillStyle = i % 3 === 0 ? 'rgba(246, 209, 85, 0.85)' : 'rgba(214, 52, 42, 0.8)';
+          const fx = (i * 211 + Math.sin(timeSec * 1.3 + i) * 26) % w;
+          ctx.fillRect(fx, fall * h, 4, 3 + Math.abs(Math.sin(timeSec * 7 + i)) * 4);
+        }
+      }
+
       // Brighten from pure black overlay during New Game cinematic intro
       if (introPhaseRef.current === 'brighten_zoom_character' && introBrightenProg < 1) {
         ctx.fillStyle = `rgba(0, 0, 0, ${Math.max(0, 1 - introBrightenProg).toFixed(3)})`;
@@ -2143,7 +2227,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         screenRef.current !== 'playing' && screenRef.current !== 'title' ||
         encounterOpenRef.current;
 
-      if (isPausedOrModal && now - lastStaticDraw < 250) {
+      if (isPausedOrModal && now - lastStaticDraw < 80) {
         rafId = window.requestAnimationFrame(tick);
         return;
       }
@@ -2153,6 +2237,14 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         drawTitleDiorama(w, h, timeSec);
       } else {
         drawGameplay(w, h, dt, timeSec);
+      }
+
+      // Rung màn hình khi bị phát hiện
+      const canvas = canvasRef.current;
+      if (canvas) {
+        shakeRef.current = Math.max(0, shakeRef.current - dt);
+        const k = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : shakeRef.current * 18;
+        canvas.style.transform = k ? `translate(${(Math.random() - 0.5) * k}px, ${(Math.random() - 0.5) * k}px)` : '';
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -2188,7 +2280,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     }
 
     for (const prop of rm.props) {
-      if (prop.id === 'bd_beggar' && !st.flags.sharedTaroCh1) continue;
+      if (prop.id === 'bab_tanks' && st.flags.passedBarracksCh3 && tankRetreatRef.current >= 1) continue;
+        if (prop.id === 'bd_beggar' && !st.flags.sharedTaroCh1) continue;
       if (prop.id === 'bd_child' && !st.flags.helpedChildCh3) continue;
       if (wx >= prop.x - 10 && wx <= prop.x + prop.w + 10 && wy >= prop.y - 10 && wy <= prop.y + prop.h + 10) {
         const cx = prop.x + prop.w / 2;
