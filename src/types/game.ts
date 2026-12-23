@@ -42,6 +42,7 @@ export interface SettingsState {
   joystickSize: number; // 0.8 to 1.3
   joystickOpacity: number; // 0.35 to 0.9
   leftHanded: boolean;
+  language: 'vi' | 'en';
 }
 
 export type PortraitId =
@@ -312,7 +313,7 @@ export interface GameStateSnapshot {
   visitedRooms: RoomId[];
   playerPos: Point;
   leafletsRemaining: number;
-  caughtCount: number; // max 3 in Chapter 1
+  caughtCount: number; // số lượt thoát đã dùng (0..3)
   totalDefeats: number;
   unlockedDocs: string[];
   foundSecrets: string[];
@@ -382,10 +383,18 @@ export interface EncounterDef {
 }
 
 export interface ChapterHistorySlide {
+  /** Real archival photo at imagePath; absent = text frame only */
+  photo?: ArchivePhoto;
   imagePath: string;
   caption: string;
   yearLabel: string;
   detailParagraphs: string[];
+}
+
+export interface ArchivePhoto {
+  caption: string;
+  credit: string;
+  pageUrl: string;
 }
 
 export interface ChapterHistoryEntry {

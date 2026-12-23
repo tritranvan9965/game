@@ -9,7 +9,6 @@ import {
   computeProximityStepVolume,
   DETECTION_GRACE_SECONDS,
   dist,
-  evaluateDoorsHeartbeatInput,
   evaluateGuardDetection,
   getActiveObjectiveTarget,
   getBlockingGuardTrigger,
@@ -18,9 +17,6 @@ import {
   getStanceParams,
   getSurfaceStepKind,
   GuardRuntime,
-  HEARTBEAT_REQUIRED_HITS,
-  HeartbeatBeat,
-  HeartbeatSide,
   initAmbientNpcRuntimes,
   initGuardRuntimes,
   isPlayerInAmbushZone,
@@ -35,8 +31,8 @@ import {
   stepNoiseLevel,
   stepSprintStamina,
   turnGuardsOnNearbySprint,
+  ESCAPE_GRACE_SECONDS,
 } from '../engine/stealth';
-import type { HeartbeatOverlayState } from './HeartbeatOverlay';
 import {
   drawAmbientNpc,
   drawNpcMovementPaths,
@@ -83,14 +79,9 @@ interface CanvasStageProps {
   onAutoCallGuard?: (encounterId: string, message: string) => void;
   onAmbientHint: (msg: string) => void;
   onBreathChange: (holding: boolean, stamina: number) => void;
-  onSilentHideChange?: (silent: boolean) => void;
   onDetectionChange?: (progress01: number) => void;
   onNoiseChange?: (noiseLevel: number) => void;
   onStanceChange?: (stance: MoveStance) => void;
-  onHeartbeatStateChange?: (state: HeartbeatOverlayState) => void;
-  onHeartbeatFailRestart?: (guardLabel: string) => void;
-  heartbeatInputNonce?: { side: HeartbeatSide; seq: number } | null;
-  heartbeatTapNonce?: number;
   introPhase?: 'none' | 'zooming_window' | 'blackout' | 'brighten_zoom_character';
 }
 
@@ -104,8 +95,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   touchBreathHeld,
   teleportNonce,
   noiseAlertNonce = 0,
-  heartbeatTapNonce = 0,
-  heartbeatInputNonce = null,
   livePosRef,
   minimapCanvasRef,
   introPhase = 'none',
@@ -116,12 +105,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   onAutoCallGuard,
   onAmbientHint,
   onBreathChange,
-  onSilentHideChange,
   onDetectionChange,
   onNoiseChange,
   onStanceChange,
-  onHeartbeatStateChange,
-  onHeartbeatFailRestart,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const screenRef = useRef(screenState);
@@ -140,12 +126,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     onAutoCallGuard,
     onAmbientHint,
     onBreathChange,
-    onSilentHideChange,
     onDetectionChange,
     onNoiseChange,
     onStanceChange,
-    onHeartbeatStateChange,
-    onHeartbeatFailRestart,
   });
   callbacksRef.current = {
     onPlayerPosCommit,
@@ -155,12 +138,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     onAutoCallGuard,
     onAmbientHint,
     onBreathChange,
-    onSilentHideChange,
     onDetectionChange,
     onNoiseChange,
     onStanceChange,
-    onHeartbeatStateChange,
-    onHeartbeatFailRestart,
   };
 
   screenRef.current = screenState;
@@ -179,17 +159,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     introStartTimeRef.current = performance.now();
   }
 
-  const heartbeatPhaseRef = useRef<number>(0);
-  const heartbeatActiveRef = useRef<boolean>(false);
-  const heartbeatHitsRef = useRef<number>(0);
-  const heartbeatBeatsRef = useRef<HeartbeatBeat[]>([]);
-  const heartbeatSpawnAccumRef = useRef<number>(0);
-  const heartbeatNextBeatIdRef = useRef<number>(1);
-  const heartbeatTimerRef = useRef<number>(0);
-  const heartbeatFeedbackRef = useRef<{ status: 'none' | 'hit' | 'miss'; time: number }>({
-    status: 'none',
-    time: 0,
-  });
+  const escapeGraceRef = useRef<boolean>(false);
   const lastHbPushRef = useRef<number>(0);
   const spotterLabelRef = useRef<string>('Lính tuần');
   const sprintStaminaRef = useRef<SprintStaminaState>({ value: 1, exhausted: false });
@@ -216,7 +186,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const stepAccumRef = useRef<number>(0);
   const guardStepAccumRef = useRef<number>(0);
   const caughtCooldownRef = useRef<number>(0);
-  const silentHideRef = useRef<boolean>(false);
   const prevBreathHeldRef = useRef<boolean>(false);
   const prevInShadowRef = useRef<boolean>(false);
   const prevShadowRoomIdRef = useRef<string>(room.id);
@@ -265,7 +234,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     ambientNpcsRef.current = initAmbientNpcRuntimes(room.ambientNpcs);
     playerPosRef.current = { ...gameState.playerPos };
     if (livePosRef) livePosRef.current = { ...playerPosRef.current };
-    caughtCooldownRef.current = 1.1;
+    caughtCooldownRef.current = escapeGraceRef.current ? ESCAPE_GRACE_SECONDS : 1.1;
+    escapeGraceRef.current = false;
     noiseLevelRef.current = 0;
     detectionTimerRef.current = 0;
     detectionTickAccumRef.current = 0;
@@ -274,24 +244,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     rumorTimerRef.current = 0;
     sprintStaminaRef.current = { value: 1, exhausted: false };
     sprintTurnCooldownRef.current = 0;
-    heartbeatActiveRef.current = false;
-    heartbeatHitsRef.current = 0;
-    heartbeatTimerRef.current = 0;
-    heartbeatPhaseRef.current = 0;
-    heartbeatBeatsRef.current = [];
-    heartbeatFeedbackRef.current = { status: 'none', time: 0 };
-    callbacksRef.current.onHeartbeatStateChange?.({
-      active: false,
-      phase: 0,
-      hits: 0,
-      beats: [],
-      spotterLabel: 'Lính tuần',
-      feedback: 'none',
-      timeLeftRatio: 1,
-    });
     callbacksRef.current.onDetectionChange?.(0);
-    silentHideRef.current = false;
-    callbacksRef.current.onSilentHideChange?.(false);
     lastReportedNoiseRef.current = -1;
     callbacksRef.current.onNoiseChange?.(0);
     const cell = 32;
@@ -326,108 +279,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     guardsRef.current = alertNearestGuard(guardsRef.current, pos, 540);
   }, [noiseAlertNonce]);
 
-  const emitHeartbeatState = (active: boolean) => {
-    const fb =
-      performance.now() - heartbeatFeedbackRef.current.time < 420
-        ? heartbeatFeedbackRef.current.status
-        : 'none';
-    callbacksRef.current.onHeartbeatStateChange?.({
-      active,
-      phase: heartbeatPhaseRef.current,
-      hits: heartbeatHitsRef.current,
-      beats: active ? heartbeatBeatsRef.current.map((b) => ({ ...b })) : [],
-      spotterLabel: spotterLabelRef.current || 'Lính tuần',
-      feedback: fb,
-      timeLeftRatio: active ? Math.max(0, Math.min(1, heartbeatTimerRef.current / 9.0)) : 0,
-    });
-  };
-
-  const triggerHeartbeatFailure = (reasonText: string) => {
-    const label = spotterLabelRef.current || 'Lính tuần';
-    soundEngine.playAlertCaught();
-    heartbeatFeedbackRef.current = { status: 'miss', time: performance.now() };
-    heartbeatActiveRef.current = false;
-    heartbeatHitsRef.current = 0;
-    heartbeatBeatsRef.current = [];
-    detectionTimerRef.current = 0;
-    caughtCooldownRef.current = 2.0;
-    callbacksRef.current.onDetectionChange?.(0);
-    emitHeartbeatState(false);
-    callbacksRef.current.onAmbientHint(reasonText);
-    if (callbacksRef.current.onHeartbeatFailRestart) {
-      callbacksRef.current.onHeartbeatFailRestart(label);
-    } else {
-      callbacksRef.current.onGuardCaught(label);
-    }
-  };
-
-  const startHeartbeatDuel = (label: string) => {
-    spotterLabelRef.current = label || 'Lính tuần';
-    heartbeatActiveRef.current = true;
-    heartbeatHitsRef.current = 0;
-    heartbeatPhaseRef.current = 0.05;
-    heartbeatTimerRef.current = 9.0;
-    heartbeatSpawnAccumRef.current = 0;
-    heartbeatFeedbackRef.current = { status: 'none', time: 0 };
-    const firstSide: HeartbeatSide = 'L';
-    heartbeatBeatsRef.current = [
-      { id: heartbeatNextBeatIdRef.current++, side: firstSide, progress: 0.08 },
-      { id: heartbeatNextBeatIdRef.current++, side: 'R', progress: -0.58 },
-    ];
-    soundEngine.playHeartbeat();
-    emitHeartbeatState(true);
-  };
-
-  const handleHeartbeatSideInput = (side: HeartbeatSide) => {
-    if (!heartbeatActiveRef.current) return;
-    const head = heartbeatBeatsRef.current[0];
-    if (!head) return;
-    const outcome = evaluateDoorsHeartbeatInput(head.side, side, head.progress);
-    if (outcome === 'hit') {
-      soundEngine.playHeartbeat();
-      heartbeatHitsRef.current += 1;
-      heartbeatBeatsRef.current.shift();
-      heartbeatFeedbackRef.current = { status: 'hit', time: performance.now() };
-      heartbeatTimerRef.current = Math.min(9.0, heartbeatTimerRef.current + 1.5);
-      if (heartbeatHitsRef.current >= HEARTBEAT_REQUIRED_HITS) {
-        heartbeatActiveRef.current = false;
-        heartbeatHitsRef.current = 0;
-        heartbeatBeatsRef.current = [];
-        detectionTimerRef.current = 0;
-        caughtCooldownRef.current = 2.6;
-        callbacksRef.current.onDetectionChange?.(0);
-        callbacksRef.current.onAmbientHint('✓ Giữ vững nhịp tim! Tranh thủ lùi vào bóng tối!');
-        emitHeartbeatState(false);
-      } else {
-        // Keep queue replenished so left/right flow stays steady
-        if (heartbeatBeatsRef.current.length < 2) {
-          const last = heartbeatBeatsRef.current[heartbeatBeatsRef.current.length - 1];
-          const nextSide: HeartbeatSide = last ? (last.side === 'L' ? 'R' : 'L') : 'L';
-          const nextProg = last ? Math.min(-0.18, last.progress - 0.62) : 0;
-          heartbeatBeatsRef.current.push({
-            id: heartbeatNextBeatIdRef.current++,
-            side: nextSide,
-            progress: nextProg,
-          });
-        }
-        emitHeartbeatState(true);
-      }
-    } else {
-      triggerHeartbeatFailure('⚠️ Lạc nhịp tim! Bạn đã bị phát hiện — quay lại từ đầu!');
-    }
-  };
-
-  useEffect(() => {
-    if (!heartbeatInputNonce) return;
-    handleHeartbeatSideInput(heartbeatInputNonce.side);
-  }, [heartbeatInputNonce?.seq]);
-
-  useEffect(() => {
-    if (heartbeatTapNonce <= 0) return;
-    const head = heartbeatBeatsRef.current[0];
-    if (head) handleHeartbeatSideInput(head.side);
-  }, [heartbeatTapNonce]);
-
   const triggerDistractProp = (prop: InteractableProp) => {
     if (distractCooldownRef.current > 0) {
       callbacksRef.current.onAmbientHint('Đợi một chút trước khi gõ lại vật gây tiếng động.');
@@ -458,26 +309,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       keysRef.current.add(code);
 
       if (screenRef.current === 'playing' && !encounterOpenRef.current) {
-        if (heartbeatActiveRef.current && !e.repeat) {
-          if (code === 'KeyQ') {
-            e.preventDefault();
-            handleHeartbeatSideInput('L');
-            return;
-          }
-          if (code === 'KeyE') {
-            e.preventDefault();
-            handleHeartbeatSideInput('R');
-            return;
-          }
-        }
-        if (code === 'KeyQ' && !e.repeat) {
-          e.preventDefault();
-          const nextSilent = !silentHideRef.current;
-          silentHideRef.current = nextSilent;
-          callbacksRef.current.onSilentHideChange?.(nextSilent);
-          soundEngine.playSilentToggle(nextSilent);
-          return;
-        }
         if (code === 'KeyZ' || code === 'KeyE' || code === 'Enter') {
           if (nearbyTargetRef.current) {
             e.preventDefault();
@@ -943,8 +774,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         }
 
         const mag = Math.hypot(vx, vy);
-        const isSilent = silentHideRef.current;
-        const wantsMove = mag > 0.1 && !holdingBreath && !isSilent && !heartbeatActiveRef.current;
+        const wantsMove = mag > 0.1 && !holdingBreath;
         const wantsSprint = !ctrlHeld && shiftHeld && wantsMove;
 
         // First move using stamina availability WITHOUT draining if stationary/blocked by a wall
@@ -998,7 +828,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         if (sprintTurnCooldownRef.current > 0) {
           sprintTurnCooldownRef.current = Math.max(0, sprintTurnCooldownRef.current - dt);
         }
-        if (moveStance === 'sprint' && isMoving && !isSilent && rm.guards.length > 0 && sprintTurnCooldownRef.current <= 0) {
+        if (moveStance === 'sprint' && isMoving && rm.guards.length > 0 && sprintTurnCooldownRef.current <= 0) {
           const turned = turnGuardsOnNearbySprint(guardsRef.current, playerPosRef.current, SPRINT_TURN_GUARD_RADIUS);
           if (turned.turnedAny) {
             guardsRef.current = turned.guards;
@@ -1206,7 +1036,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               playerPos: playerPosRef.current,
               isMoving,
               holdingBreath,
-              silentHide: silentHideRef.current || inCourierSafeZone,
+              silentHide: inCourierSafeZone,
               breathStamina: breathStaminaRef.current,
               inShadow,
               guard: g,
@@ -1225,42 +1055,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           }
         }
 
-        // Active DOORS-style Heartbeat Minigame loop when guard spotted player
-        if (heartbeatActiveRef.current) {
-          heartbeatPhaseRef.current = (heartbeatPhaseRef.current + dt * 1.15) % 1;
-          heartbeatTimerRef.current = Math.max(0, heartbeatTimerRef.current - dt);
-          const beatSpeed = 0.68 + heartbeatHitsRef.current * 0.06;
-          for (const b of heartbeatBeatsRef.current) {
-            b.progress += dt * beatSpeed;
-          }
-          // Check if front beat passed past hit window without being hit
-          const front = heartbeatBeatsRef.current[0];
-          if (front && front.progress > 1.24) {
-            triggerHeartbeatFailure('⚠️ Không kịp bấm đúng nhịp tim! Lính tuần đã ập tới — quay lại từ đầu!');
-          } else if (heartbeatTimerRef.current <= 0) {
-            triggerHeartbeatFailure('⚠️ Hết thời gian trấn tĩnh nhịp tim! Lính tuần đã ập tới — quay lại từ đầu!');
-          } else {
-            heartbeatSpawnAccumRef.current += dt;
-            if (heartbeatBeatsRef.current.length < 3 && heartbeatSpawnAccumRef.current > 0.72) {
-              heartbeatSpawnAccumRef.current = 0;
-              const last = heartbeatBeatsRef.current[heartbeatBeatsRef.current.length - 1];
-              const nextSide: HeartbeatSide = last ? (last.side === 'L' ? 'R' : 'L') : 'L';
-              const nextProg = last ? Math.min(-0.1, last.progress - 0.58) : 0;
-              heartbeatBeatsRef.current.push({
-                id: heartbeatNextBeatIdRef.current++,
-                side: nextSide,
-                progress: nextProg,
-              });
-            }
-            const nowMs = performance.now();
-            if (nowMs - lastHbPushRef.current >= 28) {
-              lastHbPushRef.current = nowMs;
-              emitHeartbeatState(true);
-            }
-          }
-        } else if (anySpotted && !silentHideRef.current && !inCourierSafeZone) {
-          // 0.5-second flashlight detection grace period -> launches DOORS Heartbeat duel
-          spotterLabelRef.current = spotterLabel || 'Lính tuần';
+        if (anySpotted && !inCourierSafeZone) {
+
+          // 0.5-second flashlight detection grace period -> spends one escape
           const quietRelief = Math.max(0.82, 1 - Math.floor(undetectedTimeRef.current / 30) * 0.03);
           undetectedTimeRef.current = 0;
           const baseScale = moveStance === 'sneak' ? 0.72 : moveStance === 'walk' ? 0.85 : 1.15;
@@ -1272,7 +1069,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           if (detectionTimerRef.current > 0 && !hasShownDetectionTutorialRef.current) {
             hasShownDetectionTutorialRef.current = true;
             callbacksRef.current.onAmbientHint(
-              '⚠️ Lính tuần đang rọi đèn! Chuẩn bị bấm [Q/Chuột trái] và [E/Chuột phải] theo nhịp tim!'
+              '⚠️ Lính tuần đang rọi đèn! Lùi vào bóng tối ngay, bị lộ sẽ mất 1 lượt thoát!'
             );
           }
           const prog = detectionTimerRef.current / DETECTION_GRACE_SECONDS;
@@ -1282,7 +1079,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             soundEngine.playDetectionTick(prog);
           }
           if (detectionTimerRef.current >= DETECTION_GRACE_SECONDS) {
-            startHeartbeatDuel(spotterLabel || 'Lính tuần');
+            detectionTimerRef.current = 0;
+            caughtCooldownRef.current = ESCAPE_GRACE_SECONDS;
+            escapeGraceRef.current = true;
+            soundEngine.playAlertCaught();
+            callbacksRef.current.onGuardCaught(spotterLabel || 'Lính tuần');
           }
         } else {
           undetectedTimeRef.current += dt;
@@ -1368,7 +1169,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       ctx.fillRect(0, 0, w, h);
 
       // Lock camera dead-center on player with smooth brighten+zoom intro when starting a new game
-      const baseZoom = getCameraZoom(w);
+      const baseZoom = getCameraZoom(w, h);
       let introBrightenProg = 1;
       let zoom = baseZoom;
       if (introPhaseRef.current === 'brighten_zoom_character') {
@@ -1891,7 +1692,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
 
       // Dynamic flowing scarf / ribbon / áo dài hem trail (inspired by flowing graphic-novel silhouettes)
       const trail = scarfTrailRef.current;
-      const isBaDinhNu = st.gender === 'nu' && rm.id === 'ch3_ba_dinh';
+      const isFemale = st.gender === 'nu';
+      const isBaDinhNu = isFemale && rm.id === 'ch3_ba_dinh';
       ctx.strokeStyle = isBaDinhNu ? '#EAE2D0' : '#D6342A';
       ctx.lineWidth = isBaDinhNu ? 5.5 : 3.4;
       ctx.lineCap = 'round';
@@ -1917,21 +1719,44 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       ctx.fillRect(px - 6 + lean * 0.5, py + 8 + squat + Math.max(0, legSwing * 0.4), 4.5, 6 - squat * 0.4);
       ctx.fillRect(px + 1.5 + lean * 0.5, py + 8 + squat + Math.max(0, -legSwing * 0.4), 4.5, 6 - squat * 0.4);
 
-      // Torso coat / áo dài with subtle ink outline & crimson/amber shoulder highlight
-      const coatColor = isBaDinhNu ? '#EAE2D0' : '#2C2A27';
+      // Torso: nam mặc áo khoác vai vuông; nữ mặc áo cánh nâu thắt eo, vạt xòe (áo dài trắng ở Ba Đình)
+      const coatColor = isBaDinhNu ? '#EAE2D0' : isFemale ? '#6B3F2A' : '#2C2A27';
+      const torsoX = px + lean;
+      const torsoY = py - 6 + bob + squat;
+      const torsoH = 16 - squat * 0.4;
       ctx.fillStyle = coatColor;
-      ctx.fillRect(px - 8 + lean, py - 6 + bob + squat, 16, 16 - squat * 0.4);
       ctx.strokeStyle = rm.isNight ? 'rgba(214, 52, 42, 0.55)' : '#0B0A09';
       ctx.lineWidth = 1.3;
-      ctx.strokeRect(px - 8 + lean, py - 6 + bob + squat, 16, 16 - squat * 0.4);
+      ctx.beginPath();
+      if (isFemale) {
+        const hem = isBaDinhNu ? torsoH + 3 : torsoH;
+        ctx.moveTo(torsoX - 5.5, torsoY);
+        ctx.lineTo(torsoX + 5.5, torsoY);
+        ctx.lineTo(torsoX + 4.5, torsoY + 7);
+        ctx.lineTo(torsoX + 9.5, torsoY + hem);
+        ctx.lineTo(torsoX - 9.5, torsoY + hem);
+        ctx.lineTo(torsoX - 4.5, torsoY + 7);
+        ctx.closePath();
+      } else {
+        ctx.rect(torsoX - 8, torsoY, 16, torsoH);
+      }
+      ctx.fill();
+      ctx.stroke();
+      if (isFemale) {
+        // Thắt lưng vải
+        ctx.fillStyle = '#B8251E';
+        ctx.fillRect(torsoX - 4.8, torsoY + 6, 9.6, 2);
+      }
 
       // Swinging arm + Chapter 3 red armband
-      ctx.fillStyle = isBaDinhNu ? '#DFD6C2' : '#201E1B';
-      ctx.fillRect(px - 10.5 + lean, py - 4 + bob + squat - stride * 2.2, 3.2, 9);
-      ctx.fillRect(px + 7.5 + lean, py - 4 + bob + squat + stride * 2.2, 3.2, 9);
+      ctx.fillStyle = isBaDinhNu ? '#DFD6C2' : isFemale ? '#56311F' : '#201E1B';
+      const armInset = isFemale ? 2 : 0;
+      const armW = isFemale ? 2.6 : 3.2;
+      ctx.fillRect(px - 10.5 + armInset + lean, py - 4 + bob + squat - stride * 2.2, armW, 9);
+      ctx.fillRect(px + 7.5 - armInset + lean, py - 4 + bob + squat + stride * 2.2, armW, 9);
       if (st.chapter === 3) {
         ctx.fillStyle = '#B8251E';
-        ctx.fillRect(px + 6.5 + lean, py - 1 + bob + squat + stride * 2.2, 4.5, 4.5);
+        ctx.fillRect(px + 6.5 - armInset + lean, py - 1 + bob + squat + stride * 2.2, 4.5, 4.5);
       }
       // Carried Red Flag with Golden Star after taking flag in Chapter 3
       if (st.flags.tookFlagCh3 || st.inventoryIds.includes('item_flag')) {
@@ -1961,6 +1786,17 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       // Head with subtle ink rim & directional blinking eyes
       const headX = px + lean * 1.15;
       const headY = py - 12.5 + bob + squat;
+      if (isFemale) {
+        const hairFlow = Math.sin(timeSec * 2.8) * 0.8 - facing.x * 2;
+        ctx.fillStyle = '#18161A';
+        ctx.beginPath();
+        ctx.moveTo(headX - 9.5, headY - 2);
+        ctx.quadraticCurveTo(headX - 12 + hairFlow, headY + 9, headX - 7 + hairFlow, headY + 15);
+        ctx.lineTo(headX + 7 + hairFlow, headY + 15);
+        ctx.quadraticCurveTo(headX + 12 + hairFlow, headY + 9, headX + 9.5, headY - 2);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.fillStyle = '#EAE2D0';
       ctx.beginPath();
       ctx.arc(headX, headY, 8.6, 0, Math.PI * 2);
@@ -1973,8 +1809,21 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       const hairSway = Math.sin(timeSec * 3.1) * 1.2 - facing.x * 1.5;
       ctx.fillStyle = '#18161A';
       ctx.beginPath();
-      ctx.arc(headX + hairSway * 0.3, headY - 2.2, 8.2, Math.PI * 0.95, Math.PI * 2.05);
-      ctx.fill();
+      if (isFemale) {
+        // Ngôi giữa, hai mái ôm xuống má
+        ctx.arc(headX, headY - 1.2, 9, Math.PI * 0.85, Math.PI * 2.15);
+        ctx.quadraticCurveTo(headX + 3, headY - 6, headX, headY - 8);
+        ctx.quadraticCurveTo(headX - 3, headY - 6, headX - 8, headY + 2.8);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(headX - facing.x * 5, headY - 9.5, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#D6342A';
+        ctx.fillRect(headX - facing.x * 5 - 3.5, headY - 7.6, 7, 2);
+      } else {
+        ctx.arc(headX + hairSway * 0.3, headY - 2.2, 8.2, Math.PI * 0.95, Math.PI * 2.05);
+        ctx.fill();
+      }
 
       // Crisp directional eyes (hidden only when facing strongly upward)
       if (facing.y > -0.65) {
@@ -1998,32 +1847,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       }
       ctx.restore();
 
-      // [Q] silent hide aura
-      if (silentHideRef.current) {
-        ctx.strokeStyle = 'rgba(122, 168, 116, 0.85)';
-        ctx.setLineDash([4, 3]);
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(px, py, 21 + Math.sin(timeSec * 3) * 1.5, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = '#A9F5B8';
-        ctx.font = 'bold 8.5px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('Im lặng [Q]', px, py - 26);
-      }
-
-      // 2.0-second detection progress ring around player when inside flashlight cone
-      if (detectionTimerRef.current > 0.02) {
-        const prog = Math.min(1, detectionTimerRef.current / DETECTION_GRACE_SECONDS);
-        ctx.strokeStyle = prog > 0.65 ? '#D6342A' : '#E8C547';
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.arc(px, py, 24, -Math.PI / 2, -Math.PI / 2 + prog * Math.PI * 2);
-        ctx.stroke();
-      }
-
-      if (holdingBreath && rm.isNight && !silentHideRef.current) {
+      if (holdingBreath && rm.isNight) {
         const ringR = 14 + breathStaminaRef.current * 14;
         ctx.strokeStyle = '#D6342A';
         ctx.lineWidth = 2.5;
@@ -2078,7 +1902,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         ctx.fillStyle = '#EAE2D0';
         ctx.font = 'bold 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('Click / Z', tx, ty - 1);
+        ctx.fillText(cfg.touchControlsEnabled ? 'Chạm' : 'Click / Z', tx, ty - 1);
       }
 
       ctx.restore();
@@ -2348,7 +2172,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       if (rm.isNight && nearestGuardDist < 360) {
         const intensity = Math.max(0.15, Math.min(1, 1 - nearestGuardDist / 360));
         const pulse = (Math.sin(timeSec * (4 + intensity * 6)) + 1) * 0.5;
-        const danger = maxWarning > 0.65 || nearestGuardDist < 175 || heartbeatActiveRef.current;
+        const danger = maxWarning > 0.65 || nearestGuardDist < 175;
         ctx.strokeStyle = danger
           ? `rgba(214, 52, 42, ${0.35 + pulse * 0.45})`
           : `rgba(234, 226, 208, ${0.15 + pulse * 0.2})`;
@@ -2402,7 +2226,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     if (screenRef.current !== 'playing' || encounterOpenRef.current) return null;
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const zoom = getCameraZoom(w);
+    const zoom = getCameraZoom(w, h);
     const wx = (clientX - w / 2) / zoom + playerPosRef.current.x;
     const wy = (clientY - h / 2) / zoom + playerPosRef.current.y;
     const rm = roomRef.current;

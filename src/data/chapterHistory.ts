@@ -8,12 +8,17 @@ export const CHAPTER_HISTORY_ENTRIES: Record<ChapterId, ChapterHistoryEntry> = {
     subtitle: 'Từ nạn đói Ất Dậu đến ngọn lửa tuyên truyền bí mật giữa lòng Hà Nội',
     timeline: [
       { date: '9/3/1945', event: 'Nhật đảo chính Pháp tại Đông Dương; thiết lập lệnh giới nghiêm khắp Hà Nội.' },
-      { date: 'Tháng 3–7/1945', event: 'Nạn đói Ất Dậu cướp đi sinh mạng của gần 2 triệu đồng bào miền Bắc.' },
+      { date: 'Tháng 3–7/1945', event: 'Nạn đói Ất Dậu cướp đi sinh mạng của khoảng 2 triệu đồng bào từ Quảng Trị trở ra.' },
       { date: 'Cuối tháng 7/1945', event: 'Các cơ sở Việt Minh nội thành in đá và rải truyền đơn kêu gọi cứu quốc.' },
     ],
     slides: [
       {
-        imagePath: '/assets/history/history_ch1_leaflets.jpg',
+        imagePath: '/assets/history/history_ch1_rice.jpg',
+        photo: {
+          caption: 'Phá kho thóc trong nạn đói năm 1945.',
+          credit: 'Ảnh: Võ An Ninh · Phạm vi công cộng · Wikimedia Commons',
+          pageUrl: 'https://commons.wikimedia.org/wiki/File:Rob_the_rice_warehouse_at_Vietnam_1945.jpg',
+        },
         caption: 'Phố cũ Hà Nội đêm giới nghiêm — người liên lạc lặng lẽ dán truyền đơn giấy bản dưới bóng mái ngói.',
         yearLabel: 'Cuối tháng 7/1945',
         detailParagraphs: [
@@ -23,6 +28,11 @@ export const CHAPTER_HISTORY_ENTRIES: Record<ChapterId, ChapterHistoryEntry> = {
       },
       {
         imagePath: '/assets/history/history_ch1_press.jpg',
+        photo: {
+          caption: 'Truyền đơn binh vận của Đội Việt Nam Tuyên truyền Giải phóng quân, 1944–1945 (hiện vật, không phải ảnh hiệu in).',
+          credit: 'Ảnh: Bảo tàng Lịch sử Quốc gia · Phạm vi công cộng · Wikimedia Commons',
+          pageUrl: 'https://commons.wikimedia.org/wiki/File:Truy%E1%BB%81n_%C4%91%C6%A1n_c%E1%BB%A7a_%C4%90%E1%BB%99i_Tuy%C3%AAn_truy%E1%BB%81n_c%E1%BB%A7a_Vi%E1%BB%87t_Nam_Gi%E1%BA%A3i_ph%C3%B3ng_qu%C3%A2n.jpg',
+        },
         caption: 'Hiệu in đá bí mật sau ngõ chợ — mực in thủ công và giấy bản được chuyền tay trong đêm.',
         yearLabel: 'Đầu tháng 8/1945',
         detailParagraphs: [
@@ -45,7 +55,12 @@ export const CHAPTER_HISTORY_ENTRIES: Record<ChapterId, ChapterHistoryEntry> = {
     ],
     slides: [
       {
-        imagePath: '/assets/history/history_ch2_mobilize.jpg',
+        imagePath: '/assets/history/history_ch2_mobilize.png',
+        photo: {
+          caption: 'Tuần hành đòi độc lập ở Hà Nội, tháng 8/1945 (không rõ ngày, không nhất thiết là ngày 16/8).',
+          credit: 'Ảnh: OSS, Lục quân Hoa Kỳ · Phạm vi công cộng · Wikimedia Commons',
+          pageUrl: 'https://commons.wikimedia.org/wiki/File:1945_Vietnam_Independence_or_Death.png',
+        },
         caption: 'Vận động công nhân, tiểu thương và học sinh Hà Nội trong ngày 16/8/1945.',
         yearLabel: 'Ngày 16/8/1945',
         detailParagraphs: [
@@ -55,6 +70,11 @@ export const CHAPTER_HISTORY_ENTRIES: Record<ChapterId, ChapterHistoryEntry> = {
       },
       {
         imagePath: '/assets/history/history_ch2_rally.jpg',
+        photo: {
+          caption: 'Cuộc mít tinh tại Nhà hát Lớn Hà Nội ngày 17/8/1945.',
+          credit: 'Ảnh: Mặt trận Việt Minh / VARCHIV · Phạm vi công cộng · Wikimedia Commons',
+          pageUrl: 'https://commons.wikimedia.org/wiki/File:Rencontre_au_Grand_Op%C3%A9ra_de_Hano%C3%AF_le_17_ao%C3%BBt_1945.jpg',
+        },
         caption: 'Chiều 17/8/1945 tại Nhà hát Lớn Hà Nội — cờ đỏ sao vàng tung bay giữa biển người đồng lòng.',
         yearLabel: 'Chiều 17/8/1945',
         detailParagraphs: [
@@ -78,6 +98,11 @@ export const CHAPTER_HISTORY_ENTRIES: Record<ChapterId, ChapterHistoryEntry> = {
     slides: [
       {
         imagePath: '/assets/history/history_ch3_palace.jpg',
+        photo: {
+          caption: 'Quần chúng vượt rào vào Bắc Bộ phủ ngày 19/8/1945.',
+          credit: 'Ảnh: Vũ Năng An · Phạm vi công cộng · Wikimedia Commons',
+          pageUrl: 'https://commons.wikimedia.org/wiki/File:C%C3%A1ch_m%E1%BA%A1ng_th%C3%A1ng_8_b.jpg',
+        },
         caption: 'Sáng và chiều 19/8/1945 — đoàn người tràn vào tiếp quản Phủ Khâm sai Bắc Bộ trong không khí hào hùng.',
         yearLabel: 'Ngày 19/8/1945',
         detailParagraphs: [
@@ -87,6 +112,11 @@ export const CHAPTER_HISTORY_ENTRIES: Record<ChapterId, ChapterHistoryEntry> = {
       },
       {
         imagePath: '/assets/history/history_ch3_badinh.jpg',
+        photo: {
+          caption: 'Lễ đài tại Quảng trường Ba Đình ngày 2/9/1945.',
+          credit: 'Ảnh: Trung tâm Lưu trữ Quốc gia III · Phạm vi công cộng · Wikimedia Commons',
+          pageUrl: 'https://commons.wikimedia.org/wiki/File:To%C3%A0n_c%E1%BA%A3nh_l%E1%BB%85_%C4%91%C3%A0i_t%E1%BA%A1i_Qu%E1%BA%A3ng_tr%C6%B0%E1%BB%9Dng_Ba_%C4%90%C3%ACnh_-_H%C3%A0_N%E1%BB%99i,_ng%C3%A0y_02-09-1945.jpg',
+        },
         caption: 'Sáng 2/9/1945 tại Quảng trường Ba Đình — cả đất nước lắng nghe lời Tuyên ngôn Độc lập.',
         yearLabel: 'Ngày 2/9/1945',
         detailParagraphs: [

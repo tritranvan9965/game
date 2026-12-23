@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pause, SkipForward } from 'lucide-react';
+import { Backpack, BookOpen, Map as MapIcon, Pause, SkipForward } from 'lucide-react';
 import {
   GameStateSnapshot,
   MoveStance,
@@ -9,8 +9,18 @@ import {
   SettingsState,
 } from '../types/game';
 import { ActivePromptTarget } from './CanvasStage';
-import { roomNeedsNoiseMeter } from '../engine/stealth';
+import { MAX_ESCAPES, roomNeedsNoiseMeter } from '../engine/stealth';
 import { soundEngine } from '../audio/soundEngine';
+
+// Touch buttons replay the PC keys, so both platforms share one code path.
+const sendKey = (type: 'keydown' | 'keyup', code: string) =>
+  window.dispatchEvent(new KeyboardEvent(type, { code }));
+const tapKey = (code: string) => {
+  sendKey('keydown', code);
+  sendKey('keyup', code);
+};
+const isTouchViewport = () =>
+  window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches;
 
 interface HudOverlayProps {
   room: RoomDef;
@@ -20,10 +30,9 @@ interface HudOverlayProps {
   nearbyTarget: ActivePromptTarget | null;
   ambientToast: string | null;
   holdingBreath: boolean;
-  silentHide?: boolean;
   breathStamina: number;
   noiseLevel?: number;
-  detectionProgress?: number; // 0..1 (fills over 0.5s before heartbeat check)
+  detectionProgress?: number; // 0..1 (fills over 0.5s before an escape is spent)
   moveStance?: MoveStance;
   pastingLabel: string | null;
   pastingProgress: number; // 0..1
@@ -44,7 +53,6 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   nearbyTarget,
   ambientToast,
   holdingBreath,
-  silentHide = false,
   breathStamina,
   noiseLevel = 0,
   detectionProgress = 0,
@@ -61,9 +69,9 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
 }) => {
   const joyRef = useRef<HTMLDivElement | null>(null);
   const [knobOffset, setKnobOffset] = useState<Point>({ x: 0, y: 0 });
-  const [isMobileViewport, setIsMobileViewport] = useState(
-    typeof window !== 'undefined' ? window.innerWidth < 768 : false
-  );
+  const [isMobileViewport, setIsMobileViewport] = useState(isTouchViewport);
+  const [sneaking, setSneaking] = useState(false);
+  const [joyRunning, setJoyRunning] = useState(false);
 
   // Track completed objectives so they animate strikethrough -> fade out -> disappear
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
@@ -99,12 +107,100 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   );
 
   useEffect(() => {
-    const onResize = () => setIsMobileViewport(window.innerWidth < 768);
+    const onResize = () => setIsMobileViewport(isTouchViewport());
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
   const showTouch = settings.touchControlsEnabled || isMobileViewport;
+
+  // Sneak is a toggle holding Ctrl; dragging the joystick past its ring holds Shift
+  useEffect(() => {
+    if (!showTouch || encounterOpen || !sneaking) return;
+    sendKey('keydown', 'ControlLeft');
+    return () => {
+      sendKey('keyup', 'ControlLeft');
+    };
+  }, [showTouch, encounterOpen, sneaking]);
+
+  useEffect(() => {
+    if (!showTouch || encounterOpen || !joyRunning) return;
+    sendKey('keydown', 'ShiftLeft');
+    return () => {
+      sendKey('keyup', 'ShiftLeft');
+    };
+  }, [showTouch, encounterOpen, joyRunning]);
+
+  useEffect(() => {
+    const reset = () => {
+      setSneaking(false);
+      setJoyRunning(false);
+    };
+    window.addEventListener('blur', reset);
+    return () => window.removeEventListener('blur', reset);
+  }, []);
+
+  // The joystick and breath button unmount while a panel is open: release them
+  useEffect(() => {
+    if (!encounterOpen) return;
+    resetJoy();
+    onTouchBreathChange(false);
+  }, [encounterOpen]);
+
+  const actionClass = (on: boolean) =>
+    `w-16 h-12 rounded-md border text-xs font-semibold leading-tight touch-none ${
+      on ? 'bg-[#B8251E] border-[#EAE2D0] text-[#EAE2D0]' : 'bg-[#0B0A09]/85 border-[#EAE2D0]/45 text-[#EAE2D0]'
+    }`;
+
+  const topButton = (label: string, Icon: typeof Pause, onPress: () => void) => (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-label={label}
+      onClick={(e) => {
+        e.currentTarget.blur();
+        soundEngine.playUiClick();
+        onPress();
+      }}
+      className="flex flex-col items-center justify-center gap-0.5 w-12 h-11 bg-[#0B0A09]/85 border border-[#EAE2D0]/30 text-[9px] text-[#EAE2D0]"
+    >
+      <Icon className="w-4 h-4" />
+      {label}
+    </button>
+  );
+
+  const objectiveList = (
+    <ul className="space-y-1 text-xs">
+      {visibleObjectives.map((obj) => {
+        const isCompleting = obj.completed && fadingIds.includes(obj.id);
+        return (
+          <li
+            key={obj.id}
+            className={`flex items-start gap-2 ${
+              isCompleting ? 'objective-fade-out text-[#9E9382]' : obj.mandatory ? 'text-[#EAE2D0]' : 'text-[#EAE2D0]/70'
+            }`}
+          >
+            <span
+              className="shrink-0 text-[#D49B42]"
+              title={obj.mandatory ? 'Bắt buộc' : 'Tùy chọn'}
+              aria-label={obj.mandatory ? 'Bắt buộc' : 'Tùy chọn'}
+            >
+              {obj.mandatory ? '◆' : '◇'}
+            </span>
+            <span className="relative flex-1 leading-snug">
+              {obj.label}
+              {isCompleting && (
+                <span className="objective-strike-line absolute left-0 right-0 top-1/2 h-[1.5px] bg-[#E8C547]" />
+              )}
+            </span>
+            <span className="font-mono-tabular shrink-0 text-[#D49B42]">
+              {isCompleting ? '✓' : obj.progressText || ''}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
 
   const handleJoyMove = (clientX: number, clientY: number) => {
     if (!joyRef.current) return;
@@ -115,6 +211,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
     let dx = clientX - cx;
     let dy = clientY - cy;
     const d = Math.hypot(dx, dy);
+    setJoyRunning(d > rect.width * 0.48); // finger near / beyond the outer ring
     if (d > maxR) {
       dx = (dx / d) * maxR;
       dy = (dy / d) * maxR;
@@ -124,6 +221,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   };
 
   const resetJoy = () => {
+    setJoyRunning(false);
     setKnobOffset({ x: 0, y: 0 });
     onJoystickChange({ x: 0, y: 0 });
   };
@@ -140,32 +238,38 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
         />
       )}
 
-      {/* Top HUD Bar */}
+      {/* Top HUD Bar (on phones the dialogue box needs this space) */}
+      {!(showTouch && encounterOpen) && (
       <div className="absolute top-3 inset-x-3 sm:top-5 sm:inset-x-5 flex flex-col gap-2">
         <div className="flex items-start justify-between gap-2 sm:gap-4">
-          {/* Top-Left Location & Chapter Stamp */}
-          <div className="min-w-0 flex-1 sm:max-w-sm bg-[#0B0A09]/88 border border-[#EAE2D0]/25 px-3 py-2 sm:px-3.5 sm:py-2.5">
-            <div className="text-[10px] sm:text-[11px] font-mono-tabular uppercase tracking-wider text-[#D49B42] leading-tight">
+          {/* Top-Left Location & Chapter */}
+          <div className="min-w-0 sm:max-w-sm bg-[#0B0A09]/80 border-l-2 border-[#B8251E] px-3 py-1.5">
+            <div className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#D49B42] leading-tight">
               Chương {room.chapter} · {room.dateLabel}
-              {gameState.freeRoamMode && (
-                <span className="text-[#7BB875]"> · Dạo Phố Tự Do</span>
-              )}
+              {gameState.freeRoamMode && <span className="text-[#7BB875]"> · Dạo Phố Tự Do</span>}
             </div>
-            <div className="font-display font-bold text-xs sm:text-base text-[#EAE2D0] leading-tight mt-0.5 sm:truncate">
+            <div className="font-display font-bold text-sm sm:text-base text-[#EAE2D0] leading-tight mt-0.5">
               {room.title}
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-mono-tabular text-[#9E9382]">
-              {gameState.flags.tookLeafletsCh1 && (
-                <span>Truyền đơn: {gameState.leafletsRemaining} tờ</span>
-              )}
-              <span className={gameState.caughtCount >= 2 ? 'text-[#D6342A] font-semibold' : ''}>
-                Lộ bóng: {gameState.caughtCount}/3
+            <div className="flex flex-wrap items-center gap-x-3 text-[11px] font-mono-tabular text-[#9E9382]">
+              <span className={gameState.caughtCount >= MAX_ESCAPES - 1 ? 'text-[#D6342A] font-semibold' : ''}>
+                Lượt thoát còn {Math.max(0, MAX_ESCAPES - gameState.caughtCount)}/{MAX_ESCAPES}
               </span>
+              {gameState.flags.tookLeafletsCh1 && <span>Truyền đơn {gameState.leafletsRemaining}</span>}
             </div>
           </div>
 
           {/* Top-Right Compact Controls (Lộ trình / Ký ức / Túi vải tucked cleanly inside Pause Menu) */}
           <div className="flex flex-col items-end gap-2.5 shrink-0 sm:max-w-[420px]">
+            {showTouch ? (
+              <div className="flex items-center gap-1 pointer-events-auto">
+                {topButton('Lộ trình', MapIcon, () => tapKey('KeyM'))}
+                {topButton('Ký ức', BookOpen, () => tapKey('KeyC'))}
+                {topButton('Túi vải', Backpack, () => tapKey('KeyI'))}
+                {topButton('Qua map', SkipForward, onSkipMap)}
+                {topButton('Dừng', Pause, onOpenPause)}
+              </div>
+            ) : (
             <div className="flex items-center gap-1.5 pointer-events-auto">
               <button
                 type="button"
@@ -177,7 +281,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                   soundEngine.playUiClick();
                   onSkipMap();
                 }}
-                className="hidden sm:flex items-center justify-center gap-1.5 px-2.5 py-2 bg-[#0B0A09]/90 border border-[#E8C547]/60 text-xs text-[#E8C547] hover:bg-[#D49B42] hover:text-[#0B0A09] transition-colors shrink-0"
+                className="hidden sm:flex items-center justify-center gap-1.5 px-2.5 py-2 bg-[#0B0A09]/70 text-xs text-[#9E9382] hover:text-[#E8C547] transition-colors shrink-0"
               >
                 <SkipForward className="w-3.5 h-3.5 shrink-0" />
                 <span className="whitespace-nowrap">Qua map</span>
@@ -196,88 +300,33 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 className="flex items-center justify-center gap-1.5 min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 px-2.5 py-2 bg-[#0B0A09]/90 border border-[#EAE2D0]/35 text-xs text-[#EAE2D0] hover:border-[#D49B42] shrink-0"
               >
                 <Pause className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#EAE2D0] shrink-0" />
-                <span className="hidden sm:inline whitespace-nowrap">Tạm dừng [Esc]</span>
+                <span className="hidden sm:inline">Esc</span>
               </button>
             </div>
+            )}
 
-            {/* Desktop Objective List (completed items strike through & collapse away) */}
-            {visibleObjectives.length > 0 && !encounterOpen && (
-              <div className="hidden sm:block bg-[#0B0A09]/85 border border-[#EAE2D0]/20 px-3.5 py-2 w-full">
-                <div className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#9E9382] mb-1">
-                  Nhiệm vụ
-                </div>
-                <ul className="space-y-1 text-xs">
-                  {visibleObjectives.map((obj) => {
-                    const isCompleting = obj.completed && fadingIds.includes(obj.id);
-                    return (
-                      <li
-                        key={obj.id}
-                        className={`relative flex items-start justify-between gap-2 transition-all ${
-                          isCompleting ? 'objective-fade-out text-[#9E9382]' : 'text-[#EAE2D0]'
-                        }`}
-                      >
-                        <span className="relative inline-block">
-                          {obj.mandatory && !obj.completed && (
-                            <span className="inline-block px-1 mr-1.5 border border-[#D49B42]/65 text-[9px] font-mono-tabular uppercase text-[#E8C547]">
-                              Bắt buộc
-                            </span>
-                          )}
-                          {obj.label}
-                          {isCompleting && (
-                            <span className="objective-strike-line absolute left-0 right-0 top-1/2 h-[1.5px] bg-[#E8C547]" />
-                          )}
-                        </span>
-                        <span className="font-mono-tabular shrink-0 text-[#D49B42]">
-                          {isCompleting ? '✓' : obj.progressText || ''}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
+            {!showTouch && visibleObjectives.length > 0 && !encounterOpen && (
+              <div className="bg-[#0B0A09]/80 px-3 py-2 w-full max-w-[320px]">{objectiveList}</div>
             )}
           </div>
         </div>
 
-        {/* Mobile Objective Strip */}
-        {visibleObjectives.length > 0 && !encounterOpen && (
-          <div className="sm:hidden bg-[#0B0A09]/88 border border-[#EAE2D0]/20 px-3 py-1.5 w-full">
-            <ul className="space-y-1 text-xs">
-              {visibleObjectives.map((obj) => {
-                const isCompleting = obj.completed && fadingIds.includes(obj.id);
-                return (
-                  <li
-                    key={obj.id}
-                    className={`relative flex items-start justify-between gap-2 ${
-                      isCompleting ? 'objective-fade-out text-[#9E9382]' : 'text-[#EAE2D0]'
-                    }`}
-                  >
-                    <span className="relative leading-snug">
-                      {obj.mandatory && !obj.completed && (
-                        <span className="inline-block px-1 mr-1.5 border border-[#D49B42]/65 text-[9px] font-mono-tabular uppercase text-[#E8C547]">
-                          Bắt buộc
-                        </span>
-                      )}
-                      {obj.label}
-                      {isCompleting && (
-                        <span className="objective-strike-line absolute left-0 right-0 top-1/2 h-[1.5px] bg-[#E8C547]" />
-                      )}
-                    </span>
-                    <span className="font-mono-tabular shrink-0 text-[#D49B42]">
-                      {isCompleting ? '✓' : obj.progressText || ''}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+        {showTouch && visibleObjectives.length > 0 && !encounterOpen && (
+          <div className="bg-[#0B0A09]/80 px-3 py-1.5 w-full max-w-[260px]">{objectiveList}</div>
         )}
       </div>
+      )}
 
       {/* Circular Fog-of-War Minimap (desktop bottom-right) */}
-      {!encounterOpen && !showTouch && (
-        <div className="absolute bottom-4 right-4 hidden sm:flex flex-col items-center pointer-events-none">
-          <div className="relative w-[124px] h-[124px] rounded-full border-2 border-[#D49B42]/55 bg-[#060505] shadow-[0_6px_22px_rgba(0,0,0,0.85)] overflow-hidden">
+      {!encounterOpen && (
+        <div
+          className={`absolute pointer-events-none ${
+            showTouch
+              ? `top-[62px] ${settings.leftHanded ? 'left-1/2' : 'right-3 sm:right-5'} w-[84px] h-[84px]`
+              : 'bottom-4 right-4 w-[124px] h-[124px]'
+          }`}
+        >
+          <div className="relative w-full h-full rounded-full border-2 border-[#D49B42]/55 bg-[#060505] shadow-[0_6px_22px_rgba(0,0,0,0.85)] overflow-hidden">
             <canvas
               ref={minimapCanvasRef}
               width={124}
@@ -286,35 +335,26 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
               aria-label="Bản đồ nhỏ"
             />
             <span className="absolute top-1 left-1/2 -translate-x-1/2 text-[9px] font-mono-tabular text-[#E8C547]/90">B</span>
-            <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[9px] font-mono-tabular text-[#9E9382]/80">N</span>
-            <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] font-mono-tabular text-[#9E9382]/80">Đ</span>
-            <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[9px] font-mono-tabular text-[#9E9382]/80">T</span>
           </div>
         </div>
       )}
 
       {/* Stance & Acoustic Noise Meter Indicator (only on rooms with guards) */}
       {!encounterOpen && roomNeedsNoiseMeter(room) && (
-        <div className="absolute bottom-4 left-4 hidden sm:flex items-center gap-2.5 bg-[#0B0A09]/88 border border-[#EAE2D0]/20 px-3 py-1.5 text-xs font-mono-tabular">
-          {silentHide ? (
-            <span className="text-[#7AA874] font-semibold">Im lặng [Q] · Đèn lính không thấy</span>
-          ) : (
-            <span
-              className={
-                moveStance === 'sprint'
-                  ? 'text-[#E8C547] font-semibold'
-                  : moveStance === 'sneak'
-                  ? 'text-[#7AA874] font-semibold'
-                  : 'text-[#EAE2D0]/85'
-              }
-            >
-              {moveStance === 'sprint'
-                ? 'Chạy [Shift]'
+        <div className={`absolute flex items-center gap-2.5 whitespace-nowrap ${
+          showTouch ? 'bottom-3 left-1/2 -translate-x-1/2 scale-90' : 'bottom-4 left-4'
+        } bg-[#0B0A09]/88 border border-[#EAE2D0]/20 px-3 py-1.5 text-xs font-mono-tabular`}>
+          <span
+            className={
+              moveStance === 'sprint'
+                ? 'text-[#E8C547] font-semibold'
                 : moveStance === 'sneak'
-                ? 'Rón rén [Ctrl]'
-                : 'Đi bộ · [Q] Im lặng'}
-            </span>
-          )}
+                ? 'text-[#7AA874] font-semibold'
+                : 'text-[#EAE2D0]/85'
+            }
+          >
+            {moveStance === 'sprint' ? 'Chạy' : moveStance === 'sneak' ? 'Rón rén' : 'Đi bộ'}
+          </span>
           <span className="text-[#EAE2D0]/25">|</span>
           <span
             className={
@@ -349,7 +389,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
               · Bị soi {Math.round(detectionProgress * 100)}%
             </span>
           )}
-          {room.isNight && holdingBreath && !silentHide && (
+          {room.isNight && holdingBreath && (
             <span className="text-[#E8C547] font-semibold">
               · Nín thở ({Math.round(breathStamina * 100)}%)
             </span>
@@ -368,7 +408,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
       {pastingLabel && !encounterOpen && (
         <div
           className={`absolute left-1/2 -translate-x-1/2 bg-[#0B0A09]/95 border border-[#D49B42] px-5 py-3 w-72 text-center ${
-            showTouch ? 'bottom-40' : 'bottom-24'
+            showTouch ? 'bottom-14' : 'bottom-24'
           }`}
         >
           <div className="text-xs text-[#EAE2D0] mb-2">{pastingLabel}</div>
@@ -384,8 +424,8 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
       {/* Nearby Interaction Action Prompt */}
       {nearbyTarget && !encounterOpen && !pastingLabel && (
         <div
-          className={`absolute left-1/2 -translate-x-1/2 pointer-events-auto max-w-[calc(100vw-24px)] ${
-            showTouch ? 'bottom-40' : 'bottom-6'
+          className={`absolute left-1/2 -translate-x-1/2 pointer-events-auto ${
+            showTouch ? 'bottom-14 max-w-[min(260px,calc(100vw-340px))]' : 'bottom-6 max-w-[calc(100vw-24px)]'
           }`}
         >
           <button
@@ -396,7 +436,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             <span className="font-mono-tabular text-[#D49B42] mr-2 shrink-0">
               {showTouch ? '[Chạm]' : '[Click / Z]'}
             </span>
-            <span className="truncate">{nearbyTarget.label}</span>
+            <span className={showTouch ? 'line-clamp-2 text-left' : 'truncate'}>{nearbyTarget.label}</span>
           </button>
         </div>
       )}
@@ -421,7 +461,9 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             }}
             onPointerUp={resetJoy}
             onPointerCancel={resetJoy}
-            className="absolute bottom-6 w-28 h-28 rounded-full border-2 border-[#EAE2D0]/40 bg-[#0B0A09]/60 pointer-events-auto touch-none flex items-center justify-center"
+            className={`absolute bottom-4 origin-bottom w-28 h-28 rounded-full border-2 ${
+              joyRunning ? 'border-[#E8C547]' : 'border-[#EAE2D0]/40'
+            } bg-[#0B0A09]/60 pointer-events-auto touch-none flex items-center justify-center`}
           >
             <div
               style={{ transform: `translate(${knobOffset.x}px, ${knobOffset.y}px)` }}
@@ -431,34 +473,37 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
 
           <div
             style={{
-              opacity: settings.joystickOpacity,
+              opacity: Math.max(0.75, settings.joystickOpacity),
               right: settings.leftHanded ? 'auto' : '16px',
               left: settings.leftHanded ? '16px' : 'auto',
             }}
-            className="absolute bottom-6 flex flex-col gap-2.5 pointer-events-auto"
+            className="absolute bottom-4 grid grid-cols-2 gap-2 pointer-events-auto"
           >
-            {room.isNight && room.guards.length > 0 && (
-              <button
-                type="button"
-                onPointerDown={() => onTouchBreathChange(true)}
-                onPointerUp={() => onTouchBreathChange(false)}
-                onPointerLeave={() => onTouchBreathChange(false)}
-                className={`min-h-[44px] px-4 py-2.5 text-xs font-semibold border ${
-                  holdingBreath
-                    ? 'bg-[#B8251E] border-[#EAE2D0] text-[#EAE2D0]'
-                    : 'bg-[#0B0A09]/85 border-[#EAE2D0]/50 text-[#EAE2D0]'
-                }`}
-              >
-                Im lặng
-              </button>
-            )}
+            <button
+              type="button"
+              aria-pressed={sneaking}
+              onClick={() => setSneaking((v) => !v)}
+              className={actionClass(sneaking)}
+            >
+              Rón rén
+            </button>
+            <button
+              type="button"
+              onPointerDown={() => onTouchBreathChange(true)}
+              onPointerUp={() => onTouchBreathChange(false)}
+              onPointerLeave={() => onTouchBreathChange(false)}
+              onPointerCancel={() => onTouchBreathChange(false)}
+              className={actionClass(holdingBreath)}
+            >
+              Nín thở
+            </button>
             <button
               type="button"
               disabled={!nearbyTarget}
               onClick={() => nearbyTarget && onTriggerInteract(nearbyTarget)}
-              className="min-h-[46px] min-w-[76px] px-5 py-3 bg-[#B8251E] border border-[#EAE2D0] text-sm font-bold text-[#EAE2D0] disabled:opacity-40"
+              className="col-span-2 h-12 rounded-md bg-[#B8251E] border border-[#EAE2D0] text-sm font-bold text-[#EAE2D0] disabled:opacity-40"
             >
-              Chạm
+              Tương tác
             </button>
           </div>
         </>

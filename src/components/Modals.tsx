@@ -1,11 +1,8 @@
 import React, { useState } from 'react';
-import { Download } from 'lucide-react';
 import { ARCHIVE_DOCS, HIDDEN_SECRETS, INVENTORY_CATALOG } from '../data/archive';
-import { createNewGameState, DEFAULT_SETTINGS } from '../engine/stealth';
-import { exportGodotProjectZip } from '../engine/godotProjectExporter';
-import { exportAllTexturesZip } from '../engine/texturePackExporter';
-import { triggerBlobDownload } from '../engine/downloadHelper';
+import { DEFAULT_SETTINGS } from '../engine/stealth';
 import { soundEngine } from '../audio/soundEngine';
+import { getLang } from '../i18n';
 import {
   GameStateSnapshot,
   SaveSlotRecord,
@@ -13,6 +10,9 @@ import {
   TextSpeed,
 } from '../types/game';
 import { ItemSketchArt } from './PortraitArt';
+import { CHAPTER_SOURCES } from '../data/sources';
+import { CHAPTER_HISTORY_ENTRIES } from '../data/chapterHistory';
+import { SourceLink } from './SourceLink';
 
 // 1. PROLOGUE OVERLAY (9/3/1945 & Controls Guide)
 export const PrologueOverlay: React.FC<{
@@ -72,8 +72,8 @@ export const PrologueOverlay: React.FC<{
                 <div>Nhấp thẳng vào nhân vật, cánh cửa hoặc vật thể ở gần (hoặc nhấn phím Z) để tương tác.</div>
               </div>
               <div className="border border-[#EAE2D0]/20 p-3.5 bg-[#161412]">
-                <div className="font-mono-tabular text-[#D6342A] text-xs mb-1">Q Im lặng · Space Nín thở</div>
-                <div>Nhấn giữ <strong>Q</strong> để im lặng — đèn lính canh sẽ không phát hiện ra bạn. Khi bị chiếu vào, bạn có <strong>2 giây</strong> để thoát trước khi bị bắt.</div>
+                <div className="font-mono-tabular text-[#D6342A] text-xs mb-1">Space Nín thở</div>
+                <div>Đứng yên trong bóng tối và giữ <strong>Space</strong> để nín thở, tránh đèn lính canh. Bị phát hiện, bạn được <strong>thoát 3 lần</strong>; lần thứ 4 sẽ bị bắt.</div>
               </div>
               <div className="border border-[#EAE2D0]/20 p-3.5 bg-[#161412]">
                 <div className="font-mono-tabular text-[#D49B42] text-xs mb-1">Esc (Tạm dừng) · M · C · I</div>
@@ -117,79 +117,40 @@ export const SettingsModal: React.FC<{
     { id: 'nhanh', label: 'Nhanh' },
     { id: 'ngay', label: 'Tức Thì' },
   ];
-  const [packProgress, setPackProgress] = useState<{
-    running: boolean;
-    done: number;
-    total: number;
-    label: string;
-    message: string | null;
-    isError: boolean;
-  }>({ running: false, done: 0, total: 1, label: '', message: null, isError: false });
-
-  const handleDownloadPack = async (mode: 'textures' | 'godot4') => {
-    if (packProgress.running) return;
-    setPackProgress({
-      running: true,
-      done: 0,
-      total: 1,
-      label:
-        mode === 'godot4'
-          ? 'Đang chuyển đổi GDScript & scenes Godot 4...'
-          : 'Đang chuẩn bị tài nguyên...',
-      message: null,
-      isError: false,
-    });
-    try {
-      const snapshot = gameState ?? createNewGameState('Minh', 'nam');
-      const exporter = mode === 'godot4' ? exportGodotProjectZip : exportAllTexturesZip;
-      const { blob, filename, fileCount } = await exporter({
-        gameState: snapshot,
-        onProgress: (done, total, label) => {
-          setPackProgress({ running: true, done, total, label, message: null, isError: false });
-        },
-      });
-      triggerBlobDownload(blob, filename);
-      setPackProgress({
-        running: false,
-        done: 1,
-        total: 1,
-        label: '',
-        message:
-          mode === 'godot4'
-            ? `Đã tải dự án Godot 4 (${fileCount} tệp). Giải nén rồi mở project.godot trong Godot 4.`
-            : `Đã tải gói tài nguyên (${fileCount} tệp PNG/SVG).`,
-        isError: false,
-      });
-    } catch {
-      setPackProgress({
-        running: false,
-        done: 0,
-        total: 1,
-        label: '',
-        message: 'Không thể tạo gói tải xuống. Vui lòng thử lại.',
-        isError: true,
-      });
-    }
-  };
-
   return (
     <div role="dialog" aria-label="Thiết Lập" className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-      <div className="w-full max-w-4xl paper-giay-do border-4 border-[#2C241B] shadow-2xl p-5 sm:p-8 relative max-h-[90vh] overflow-y-auto ink-scroll">
-        <div className="flex items-start justify-between border-b-2 border-[#2C241B]/30 pb-3 mb-5">
-          <div>
-            <div className="text-[11px] font-mono-tabular uppercase tracking-[0.2em] text-[#7A6A55]">
-              Sổ Tay Liên Lạc · Bọc Vải
-            </div>
-            <h2 className="font-display font-bold text-2xl text-[#1A1714]">Thiết Lập Hệ Thống</h2>
-          </div>
-          <div className="border-2 border-[#B8251E] px-2.5 py-1 text-[10px] font-mono-tabular font-bold text-[#B8251E] tracking-wider rotate-[-2deg]">
-            PHÒNG BẢO MẬT - TỔNG BỘ CỨU QUỐC
-          </div>
-        </div>
+      <div className="w-full max-w-4xl paper-giay-do border-4 border-[#2C241B] shadow-2xl p-4 sm:p-6 relative max-h-[94vh] flex flex-col">
+        <h2 className="shrink-0 font-display font-bold text-xl text-[#1A1714] border-b-2 border-[#2C241B]/30 pb-2 mb-4">
+          Thiết Lập
+        </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-[#1A1714]">
+        <div className="flex-1 min-h-0 overflow-y-auto ink-scroll grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-[#1A1714] pr-1">
           {/* Left Page */}
           <div className="space-y-5 md:pr-4 md:border-r md:border-[#2C241B]/20">
+            <div>
+              <div className="font-semibold mb-2">Ngôn ngữ / Language</div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {([['vi', 'Tiếng Việt'], ['en', 'English']] as const).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={settings.language === id}
+                    onClick={() => {
+                      soundEngine.playTabSwitch();
+                      onChange({ ...settings, language: id });
+                    }}
+                    className={`px-2 py-1.5 text-xs border transition-colors ${
+                      settings.language === id
+                        ? 'bg-[#B8251E] text-[#EAE2D0] border-[#B8251E] font-semibold'
+                        : 'border-[#2C241B]/40 hover:border-[#2C241B]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div>
               <div className="font-semibold mb-2">Tốc Độ Chữ</div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -305,7 +266,7 @@ export const SettingsModal: React.FC<{
           <div className="space-y-5">
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <span className="font-semibold">Độ Tương Phản / Tầm Nhìn Đêm (Gamma)</span>
+                <span className="font-semibold">Tầm Nhìn Đêm</span>
                 <span className="font-mono-tabular text-xs">{Math.round(settings.nightGamma * 100)}%</span>
               </div>
               <input
@@ -317,14 +278,11 @@ export const SettingsModal: React.FC<{
                 onChange={(e) => onChange({ ...settings, nightGamma: Number(e.target.value) })}
                 className="w-full accent-[#B8251E]"
               />
-              <p className="text-xs text-[#5B4F40] mt-1">
-                Điều chỉnh bán kính ánh đèn dầu và độ sâu màn sương đen (Fog of War) trong Chương 1.
-              </p>
             </div>
 
             <div className="border-t border-[#2C241B]/20 pt-4 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="font-semibold">Joystick ảo &amp; Nút Chạm (Cảm ứng)</span>
+                <span className="font-semibold">Điều Khiển Cảm Ứng</span>
                 <button
                   type="button"
                   onClick={() =>
@@ -377,63 +335,10 @@ export const SettingsModal: React.FC<{
                 <span>Đổi sang chế độ thuận tay trái</span>
               </label>
             </div>
-
-            <div className="border-t border-[#2C241B]/20 pt-4 space-y-2.5">
-              <div className="font-semibold">Tải Game Godot 4 &amp; Tài Nguyên</div>
-              <p className="text-xs text-[#5B4F40] leading-relaxed">
-                Xuất toàn bộ game sang <strong>GDScript (Godot 4.7)</strong> gồm project.godot, 16 scene .tscn, 14 script .gd (đầy đủ giao diện, sương mù đêm, minimap tròn, lịch sử kèm minh họa, bộ tổng hợp âm thanh môi trường 15 khu vực &amp; SFX cử chỉ, lính tuần hành lang), dữ liệu JSON và trọn bộ hình ảnh/texture.
-              </p>
-              <button
-                type="button"
-                disabled={packProgress.running}
-                onClick={() => handleDownloadPack('godot4')}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#B8251E] text-[#EAE2D0] text-xs font-semibold hover:bg-[#D6342A] disabled:opacity-60 disabled:cursor-wait transition-colors"
-              >
-                <Download className="w-4 h-4 shrink-0" />
-                <span>
-                  {packProgress.running
-                    ? `Đang đóng gói ${packProgress.done}/${packProgress.total}...`
-                    : 'Tải Dự Án Game Godot 4 (.zip)'}
-                </span>
-              </button>
-              <button
-                type="button"
-                disabled={packProgress.running}
-                onClick={() => handleDownloadPack('textures')}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-[#2C241B] text-[#EAE2D0] text-xs font-semibold hover:bg-[#3F352A] disabled:opacity-60 disabled:cursor-wait transition-colors"
-              >
-                <Download className="w-4 h-4 shrink-0" />
-                <span>Chỉ Tải Toàn Bộ Tài Nguyên Texture (.zip)</span>
-              </button>
-              {packProgress.running && (
-                <div className="space-y-1">
-                  <div className="w-full h-2 bg-[#2C241B]/15 overflow-hidden">
-                    <div
-                      className="h-full bg-[#B8251E] transition-all duration-100"
-                      style={{
-                        width: `${Math.min(100, Math.round((packProgress.done / Math.max(1, packProgress.total)) * 100))}%`,
-                      }}
-                    />
-                  </div>
-                  <div className="text-[11px] font-mono-tabular text-[#5B4F40] truncate">
-                    {packProgress.label}
-                  </div>
-                </div>
-              )}
-              {packProgress.message && (
-                <div
-                  className={`text-xs font-medium ${
-                    packProgress.isError ? 'text-[#B8251E]' : 'text-[#2C5E2E]'
-                  }`}
-                >
-                  {packProgress.message}
-                </div>
-              )}
-            </div>
           </div>
         </div>
 
-        <div className="mt-6 pt-4 border-t-2 border-[#2C241B]/25 flex justify-end gap-3">
+        <div className="shrink-0 mt-4 pt-3 border-t-2 border-[#2C241B]/25 flex justify-end gap-3">
           <button
             type="button"
             onClick={() => onChange(DEFAULT_SETTINGS)}
@@ -458,8 +363,9 @@ export const SettingsModal: React.FC<{
 export const ArchiveModal: React.FC<{
   unlockedDocs: string[];
   foundSecrets: string[];
+  totalDefeats: number;
   onClose: () => void;
-}> = ({ unlockedDocs, foundSecrets, onClose }) => {
+}> = ({ unlockedDocs, foundSecrets, totalDefeats, onClose }) => {
   const [tab, setTab] = useState<'docs' | 'secrets'>('docs');
   const [chapterFilter, setChapterFilter] = useState<0 | 1 | 2 | 3>(0);
 
@@ -469,17 +375,17 @@ export const ArchiveModal: React.FC<{
   return (
     <div role="dialog" aria-label="Hồi Ức Đã Qua" className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
       <div className="w-full max-w-4xl ink-panel p-5 sm:p-7 max-h-[88vh] flex flex-col text-[#EAE2D0]">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#EAE2D0]/20">
+        <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#EAE2D0]/20">
           <div>
-            <h2 className="font-display font-bold text-2xl">Hồi Ức Đã Qua (Ký ức)</h2>
+            <h2 className="font-display font-bold text-2xl">Hồi Ức Đã Qua</h2>
             <p className="text-xs text-[#9E9382] font-mono-tabular mt-0.5">
-              Tư liệu lịch sử: {unlockedDocs.length}/23 · Chi tiết ẩn: {foundSecrets.length}/34 (Ch.1: 8 · Ch.2: 16 · Ch.3: 10)
+              {totalDefeats} lần thất bại · Mở khóa mục mới bằng cách trò chuyện và tìm manh mối
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-1.5 border border-[#EAE2D0]/40 text-xs hover:border-[#D49B42]"
+            className="shrink-0 px-3.5 py-1.5 border border-[#EAE2D0]/40 text-xs hover:border-[#D49B42]"
           >
             Đóng [Esc]
           </button>
@@ -498,7 +404,7 @@ export const ArchiveModal: React.FC<{
                 tab === 'docs' ? 'bg-[#B8251E] border-[#B8251E]' : 'border-[#EAE2D0]/25 text-[#9E9382]'
               }`}
             >
-              23 Tư Liệu Lịch Sử
+              Tư liệu {unlockedDocs.length}/23
             </button>
             <button
               type="button"
@@ -510,7 +416,7 @@ export const ArchiveModal: React.FC<{
                 tab === 'secrets' ? 'bg-[#B8251E] border-[#B8251E]' : 'border-[#EAE2D0]/25 text-[#9E9382]'
               }`}
             >
-              34 Chi Tiết Ẩn
+              Chi tiết ẩn {foundSecrets.length}/34
             </button>
           </div>
 
@@ -523,7 +429,7 @@ export const ArchiveModal: React.FC<{
                   soundEngine.playTabSwitch();
                   setChapterFilter(ch);
                 }}
-                className={`px-2.5 py-1 border ${
+                className={`px-2.5 py-1 border whitespace-nowrap ${
                   chapterFilter === ch ? 'border-[#D49B42] text-[#D49B42]' : 'border-[#EAE2D0]/20 text-[#9E9382]'
                 }`}
               >
@@ -540,28 +446,24 @@ export const ArchiveModal: React.FC<{
                 return (
                   <div
                     key={doc.id}
-                    className={`border p-4 ${
+                    className={`border ${unlocked ? 'p-4' : 'px-4 py-2'} ${
                       unlocked ? 'border-[#EAE2D0]/30 bg-[#171411]' : 'border-[#EAE2D0]/10 bg-[#110F0D] opacity-65'
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                       <span className="font-display font-bold text-base text-[#EAE2D0]">
-                        {unlocked ? doc.title : 'Tư liệu chưa mở khóa'}
+                        {unlocked ? doc.title : 'Chưa mở khóa'}
                       </span>
                       <span className="text-xs font-mono-tabular text-[#D49B42]">
                         Chương {doc.chapter} · {doc.date}
                       </span>
                     </div>
-                    {unlocked ? (
+                    {unlocked && (
                       <>
                         <p className="text-sm text-[#EAE2D0]/90 leading-relaxed mb-2">{doc.excerpt}</p>
                         <p className="text-xs text-[#9E9382] leading-relaxed mb-1.5">{doc.context}</p>
                         <div className="text-[11px] text-[#D49B42]/90 italic">Nguồn đối chiếu: {doc.source}</div>
                       </>
-                    ) : (
-                      <p className="text-xs text-[#9E9382]">
-                        Hãy trò chuyện sâu với nhân vật hoặc tìm các manh mối ẩn trong Chương {doc.chapter} để mở khóa tư liệu này.
-                      </p>
                     )}
                   </div>
                 );
@@ -571,21 +473,19 @@ export const ArchiveModal: React.FC<{
                 return (
                   <div
                     key={sec.id}
-                    className={`border p-3.5 ${
+                    className={`border ${found ? 'p-3.5' : 'px-3.5 py-2'} ${
                       found ? 'border-[#D49B42]/45 bg-[#191612]' : 'border-[#EAE2D0]/10 bg-[#110F0D] opacity-60'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-sm">
-                        {found ? sec.title : 'Chi tiết ẩn chưa khám phá'}
+                        {found ? sec.title : 'Chưa khám phá'}
                       </span>
                       <span className="text-xs font-mono-tabular text-[#9E9382]">
                         Chương {sec.chapter} · {sec.location}
                       </span>
                     </div>
-                    <p className="text-xs text-[#9E9382] mt-1">
-                      {found ? sec.description : 'Khám phá kỹ các góc phòng, đồ vật và nhánh hỏi thăm trên phố.'}
-                    </p>
+                    {found && <p className="text-xs text-[#9E9382] mt-1">{sec.description}</p>}
                   </div>
                 );
               })}
@@ -674,7 +574,7 @@ export const SaveLoadModal: React.FC<{
                 <span className="font-mono-tabular text-xs text-[#D49B42]">Ô LƯU {rec.slot}</span>
                 {rec.data && (
                   <span className="text-xs font-mono-tabular text-[#9E9382]">
-                    {new Date(rec.data.updatedAt).toLocaleString('vi-VN')}
+                    {new Date(rec.data.updatedAt).toLocaleString(getLang() === 'en' ? 'en-GB' : 'vi-VN')}
                   </span>
                 )}
               </div>
@@ -724,47 +624,11 @@ export const PauseModal: React.FC<{
   onOpenSettings,
   onReturnTitle,
 }) => {
-  const [dlState, setDlState] = useState<{
-    running: boolean;
-    done: number;
-    total: number;
-    message: string | null;
-    isError: boolean;
-  }>({ running: false, done: 0, total: 1, message: null, isError: false });
-
-  const handleDownloadFullGame = async () => {
-    if (dlState.running) return;
-    setDlState({ running: true, done: 0, total: 1, message: null, isError: false });
-    try {
-      const snapshot = gameState ?? createNewGameState('Minh', 'nam');
-      const { blob, filename, fileCount } = await exportGodotProjectZip({
-        gameState: snapshot,
-        onProgress: (done, total) => setDlState({ running: true, done, total, message: null, isError: false }),
-      });
-      triggerBlobDownload(blob, filename);
-      setDlState({
-        running: false,
-        done: 1,
-        total: 1,
-        message: `Đã tải ${fileCount} tệp. Giải nén rồi mở project.godot trong Godot 4.7.`,
-        isError: false,
-      });
-    } catch {
-      setDlState({
-        running: false,
-        done: 0,
-        total: 1,
-        message: 'Không thể đóng gói game. Vui lòng thử lại.',
-        isError: true,
-      });
-    }
-  };
-
   return (
     <div role="dialog" aria-label="Tạm dừng" className="fixed inset-0 z-40 bg-black/80 flex items-center justify-center p-4">
       <div className="w-full max-w-sm ink-panel p-6 text-[#EAE2D0]">
         <h2 className="font-display font-bold text-2xl mb-1">Tạm Dừng</h2>
-        <p className="text-xs text-[#9E9382] mb-4">Hà Nội, Mùa Thu 1945 · Chương {chapter}</p>
+        <p className="text-xs text-[#9E9382] mb-4">Chương {chapter}</p>
         <div className="flex flex-col gap-2">
           <button type="button" onClick={onResume} className="px-4 py-2.5 bg-[#B8251E] text-sm font-semibold hover:bg-[#D6342A]">
             Tiếp Tục Chơi
@@ -793,33 +657,17 @@ export const PauseModal: React.FC<{
             </button>
           </div>
           <button type="button" onClick={onSkipMap} className="px-4 py-2 border border-[#D49B42]/70 text-sm text-[#E8C547] hover:bg-[#D49B42]/15 font-medium">
-            {isFinalMap ? 'Hoàn Thành & Kết Thúc (2/9) →' : 'Qua Map Sau (Xong Nhiệm Vụ) →'}
+            {isFinalMap ? 'Hoàn Thành & Kết Thúc (2/9) →' : 'Qua Map Sau →'}
           </button>
-          <button type="button" onClick={onOpenSave} className="px-4 py-2 border border-[#EAE2D0]/30 text-sm hover:border-[#D49B42]">
-            Lưu Hành Trình (3 Ô)
-          </button>
-          <button type="button" onClick={onOpenSettings} className="px-4 py-2 border border-[#EAE2D0]/30 text-sm hover:border-[#D49B42]">
-            Thiết Lập
-          </button>
-          <button
-            type="button"
-            disabled={dlState.running}
-            onClick={handleDownloadFullGame}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-[#1B1713] border border-[#D49B42]/75 text-sm text-[#E8C547] font-semibold hover:bg-[#D49B42]/15 disabled:opacity-60 disabled:cursor-wait"
-          >
-            <Download className="w-4 h-4 shrink-0" />
-            <span>
-              {dlState.running
-                ? `Đang đóng gói ${dlState.done}/${dlState.total}...`
-                : 'Tải Toàn Bộ Game (.zip)'}
-            </span>
-          </button>
-          {dlState.message && (
-            <p className={`text-xs leading-snug ${dlState.isError ? 'text-[#D6342A]' : 'text-[#7BB875]'}`}>
-              {dlState.message}
-            </p>
-          )}
-          <button type="button" onClick={onReturnTitle} className="px-4 py-2.5 border border-[#EAE2D0]/20 text-sm text-[#9E9382] hover:text-[#EAE2D0]">
+          <div className="grid grid-cols-2 gap-1.5">
+            <button type="button" onClick={onOpenSave} className="px-2 py-2 border border-[#EAE2D0]/30 text-sm hover:border-[#D49B42]">
+              Lưu
+            </button>
+            <button type="button" onClick={onOpenSettings} className="px-2 py-2 border border-[#EAE2D0]/30 text-sm hover:border-[#D49B42]">
+              Thiết Lập
+            </button>
+          </div>
+          <button type="button" onClick={onReturnTitle} className="px-4 py-2 border border-[#EAE2D0]/20 text-sm text-[#9E9382] hover:text-[#EAE2D0]">
             Về Màn Hình Chính
           </button>
         </div>
@@ -878,20 +726,44 @@ export const GameOverModal: React.FC<{
   </div>
 );
 
-// 8. CREDITS MODAL
+// 8. SOURCES MODAL
 export const CreditsModal: React.FC<{ onClose: () => void }> = ({ onClose }) => (
-  <div role="dialog" aria-label="Lời Cảm Ơn" className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
-    <div className="w-full max-w-lg ink-panel p-6 sm:p-8 text-[#EAE2D0]">
-      <h2 className="font-display font-bold text-2xl mb-3">Lời Cảm Ơn &amp; Nguồn Đối Chiếu</h2>
-      <p className="text-sm text-[#EAE2D0]/90 leading-relaxed mb-4">
-        <strong>Ngọn Lửa Dưới Tro Tàn (Hà Nội, 1945)</strong> được xây dựng để tưởng nhớ những con người bình dị đã giữ vững lòng kiên định từ đêm tối nạn đói Ất Dậu đến ánh nắng Ba Đình ngày 2/9/1945.
-      </p>
-      <ul className="text-xs text-[#9E9382] space-y-1.5 mb-6 list-disc pl-4">
-        <li>Hồ Chí Minh Toàn tập (Tập 4 — Tuyên ngôn Độc lập 2/9/1945)</li>
-        <li>Kho lưu trữ Báo Cứu Quốc (1942–1945) &amp; Bảo tàng Cách mạng Việt Nam</li>
-        <li>Biên niên sử Cách mạng Tháng Tám tại Hà Nội &amp; Đội Thanh niên Cứu quốc Hoàng Diệu</li>
-      </ul>
-      <div className="flex justify-end">
+  <div role="dialog" aria-label="Nguồn Lịch Sử" className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-3 sm:p-4">
+    <div className="w-full max-w-2xl max-h-[92vh] flex flex-col ink-panel p-4 sm:p-6 text-[#EAE2D0]">
+      <h2 className="shrink-0 font-display font-bold text-2xl pb-3 border-b border-[#EAE2D0]/20">Nguồn Lịch Sử</h2>
+      <div className="flex-1 min-h-0 overflow-y-auto ink-scroll py-3 pr-1 space-y-4 text-xs leading-relaxed">
+        <p className="text-[#EAE2D0]/90">
+          Trò chơi lấy bối cảnh sự kiện có thật tại Hà Nội năm 1945. Nhân vật, lời thoại và thử thách là hư cấu.
+        </p>
+        {([1, 2, 3] as const).map((ch) => (
+          <section key={ch}>
+            <h3 className="font-display font-bold text-sm text-[#E8C547] mb-1.5">{CHAPTER_HISTORY_ENTRIES[ch].periodLabel}</h3>
+            <ul className="list-disc pl-4 space-y-1.5 text-[#EAE2D0]/85">
+              {CHAPTER_SOURCES[ch].map((id) => (
+                <li key={id}><SourceLink id={id} /></li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <section>
+          <h3 className="font-display font-bold text-sm text-[#E8C547] mb-1.5">Ảnh tư liệu</h3>
+          <ul className="list-disc pl-4 space-y-1.5 text-[#EAE2D0]/85">
+            {([1, 2, 3] as const).flatMap((ch) =>
+              CHAPTER_HISTORY_ENTRIES[ch].slides.map((s) =>
+                s.photo ? (
+                  <li key={s.imagePath}>
+                    <a href={s.photo.pageUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#E8C547]">
+                      {s.photo.caption}
+                    </a>{' '}
+                    {s.photo.credit}
+                  </li>
+                ) : null
+              )
+            )}
+          </ul>
+        </section>
+      </div>
+      <div className="shrink-0 flex justify-end pt-3 border-t border-[#EAE2D0]/20">
         <button type="button" onClick={onClose} className="px-5 py-2 bg-[#B8251E] text-sm font-semibold">
           Đóng
         </button>

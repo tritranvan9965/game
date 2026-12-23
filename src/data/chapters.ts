@@ -2479,7 +2479,7 @@ const RAW_ROOMS: Record<RoomId, RoomDef> = {
     id: 'ch3_dem_19_8',
     chapter: 3,
     title: 'Đêm 19/8 — Hà Nội rực cờ sao',
-    dateLabel: 'Đêm 19/8 – 28/8/1945',
+    dateLabel: 'Đêm 19/8 – 30/8/1945',
     subtitle: 'Lần đầu phố cổ sáng rực đèn lồng đỏ, băng rôn Độc Lập và tiếng hát Tự do suốt đêm.',
     width: 1632,
     height: 672,

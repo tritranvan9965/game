@@ -1,10 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Download } from 'lucide-react';
 import { Gender, GameStateSnapshot } from '../types/game';
 import { soundEngine } from '../audio/soundEngine';
-import { exportGodotProjectZip } from '../engine/godotProjectExporter';
-import { triggerBlobDownload } from '../engine/downloadHelper';
-import { createNewGameState } from '../engine/stealth';
+import { getLang } from '../i18n';
 
 interface TitleScreenProps {
   playerName: string;
@@ -49,14 +46,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onLeaveStreet,
   onOpenDeviceModal,
 }) => {
-  const [dlState, setDlState] = useState<{
-    running: boolean;
-    done: number;
-    total: number;
-    message: string | null;
-    isError: boolean;
-  }>({ running: false, done: 0, total: 1, message: null, isError: false });
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (disabledHotkeys || introPhase !== 'none') return;
@@ -77,151 +66,64 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     soundEngine.playPaperRustle();
   };
 
-  const handleDownloadFullGame = async () => {
-    if (dlState.running) return;
-    soundEngine.unlock();
-    setDlState({ running: true, done: 0, total: 1, message: null, isError: false });
-    try {
-      const snapshot = gameState ?? createNewGameState(playerName || 'Minh', gender);
-      const { blob, filename, fileCount } = await exportGodotProjectZip({
-        gameState: snapshot,
-        onProgress: (done, total) => {
-          setDlState({ running: true, done, total, message: null, isError: false });
-        },
-      });
-      triggerBlobDownload(blob, filename);
-      setDlState({
-        running: false,
-        done: 1,
-        total: 1,
-        message: `Đã tải ${fileCount} tệp. Giải nén rồi mở project.godot trong Godot 4!`,
-        isError: false,
-      });
-    } catch {
-      setDlState({
-        running: false,
-        done: 0,
-        total: 1,
-        message: 'Không thể đóng gói game. Vui lòng thử lại.',
-        isError: true,
-      });
-    }
-  };
-
   return (
     <div
-      className={`fixed inset-0 z-20 flex flex-col justify-between p-6 md:p-12 lg:p-16 pointer-events-none transition-opacity duration-700 ${
+      className={`fixed inset-0 z-20 flex flex-col gap-3 p-6 md:px-16 md:py-8 pointer-events-none transition-opacity duration-700 ${
         introPhase !== 'none' ? 'opacity-0' : 'opacity-100'
       }`}
     >
-      {/* Left 45% negative-space column for title lockup & menu */}
-      <div className="w-full max-w-lg my-auto pointer-events-auto">
-        {/* Custom Woodcut / Ink Title Lockup */}
-        <div className="mb-8">
-          <div className="flex items-center gap-3 text-xs tracking-[0.22em] uppercase text-[#9E9382] mb-3 font-mono-tabular">
-            <span>Hà Nội, Mùa Thu 1945</span>
-            <span aria-hidden="true">·</span>
-            <span>3 Chương Lịch Sử</span>
+      <div className="w-full max-w-sm my-auto min-h-0 overflow-y-auto ink-scroll pointer-events-auto px-1 [@media(max-height:500px)]:max-w-2xl [@media(max-height:500px)]:grid [@media(max-height:500px)]:grid-cols-2 [@media(max-height:500px)]:gap-8 [@media(max-height:500px)]:items-center">
+        {/* Title lockup */}
+        <div className="mb-6 [@media(max-height:500px)]:mb-0">
+          <div className="text-[11px] tracking-[0.22em] uppercase text-[#D49B42] mb-3 font-mono-tabular">
+            Hà Nội, Mùa Thu 1945
           </div>
-
-          <svg viewBox="0 0 460 118" className="w-full max-w-[440px] h-auto mb-2" role="img" aria-label="Ngọn Lửa Dưới Tro Tàn">
-            <rect x="2" y="6" width="8" height="104" fill="#B8251E" />
-            <text
-              x="22"
-              y="48"
-              fill="#EAE2D0"
-              fontFamily="Playfair Display, Georgia, serif"
-              fontWeight="800"
-              fontSize="40"
-              letterSpacing="1"
-            >
+          <svg viewBox="0 0 370 104" className="w-full max-w-[340px] h-auto" role="img" aria-label="Ngọn Lửa Dưới Tro Tàn">
+            <rect x="0" y="6" width="7" height="94" fill="#B8251E" />
+            <text x="22" y="44" fill="#EAE2D0" fontFamily="Playfair Display, Georgia, serif" fontWeight="800" fontSize="42">
               NGỌN LỬA
             </text>
-            <text
-              x="22"
-              y="96"
-              fill="#EAE2D0"
-              fontFamily="Playfair Display, Georgia, serif"
-              fontWeight="700"
-              fontSize="36"
-              letterSpacing="1"
-            >
+            <text x="22" y="94" fill="#EAE2D0" fontFamily="Playfair Display, Georgia, serif" fontWeight="700" fontSize={getLang() === 'en' ? 28 : 38}>
               DƯỚI TRO TÀN
             </text>
-            <line x1="22" y1="110" x2="365" y2="110" stroke="#B8251E" strokeWidth="2.5" />
           </svg>
-          <p className="text-sm text-[#9E9382] max-w-md leading-relaxed">
-            Thử thách lòng kiên nhẫn, trí tuệ và kỷ luật bất bạo động giữa những đêm đen tối nhất dẫn tới Quảng trường Ba Đình.
-          </p>
         </div>
 
-        {/* Compact Protagonist Name & Gender Setup */}
-        <div className="mb-6 pb-5 border-b border-[#EAE2D0]/15 flex flex-wrap items-end gap-4">
-          <div className="flex-1 min-w-[160px]">
-            <label htmlFor="hero-name" className="block text-xs text-[#9E9382] mb-1.5">
-              Tên nhân vật
-            </label>
-            <input
-              id="hero-name"
-              type="text"
-              maxLength={18}
-              value={playerName}
-              onChange={(e) => onNameChange(e.target.value)}
-              placeholder="Minh"
-              className="w-full bg-[#161412]/90 border border-[#EAE2D0]/30 px-3 py-2 text-sm text-[#EAE2D0] focus:outline-none focus:border-[#D49B42]"
-            />
-          </div>
-          <div>
-            <span className="block text-xs text-[#9E9382] mb-1.5">Vai diễn</span>
-            <div className="flex border border-[#EAE2D0]/30 bg-[#161412]/90">
+        <div>
+        {/* Protagonist name & gender */}
+        <div className="flex items-stretch gap-2 mb-3">
+          <input
+            id="hero-name"
+            type="text"
+            aria-label="Tên nhân vật"
+            maxLength={18}
+            value={playerName}
+            onChange={(e) => onNameChange(e.target.value)}
+            placeholder="Tên nhân vật"
+            className="flex-1 min-w-0 bg-[#161412]/90 border border-[#EAE2D0]/25 px-3 py-2 text-sm text-[#EAE2D0] focus:outline-none focus:border-[#D49B42]"
+          />
+          <div className="flex border border-[#EAE2D0]/25 bg-[#161412]/90" role="group" aria-label="Vai diễn">
+            {([['nam', 'Nam'], ['nu', 'Nữ']] as const).map(([id, label]) => (
               <button
+                key={id}
                 type="button"
+                aria-pressed={gender === id}
                 onClick={() => {
                   soundEngine.unlock();
                   soundEngine.playTabSwitch();
-                  onGenderChange('nam');
+                  onGenderChange(id);
                 }}
-                className={`px-3.5 py-2 text-sm transition-colors whitespace-nowrap ${
-                  gender === 'nam' ? 'bg-[#B8251E] text-[#EAE2D0] font-semibold' : 'text-[#9E9382] hover:text-[#EAE2D0]'
+                className={`px-3.5 text-sm transition-colors ${
+                  gender === id ? 'bg-[#B8251E] text-[#EAE2D0] font-semibold' : 'text-[#9E9382] hover:text-[#EAE2D0]'
                 }`}
               >
-                Nam
+                {label}
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.unlock();
-                  soundEngine.playTabSwitch();
-                  onGenderChange('nu');
-                }}
-                className={`px-3.5 py-2 text-sm transition-colors whitespace-nowrap ${
-                  gender === 'nu' ? 'bg-[#B8251E] text-[#EAE2D0] font-semibold' : 'text-[#9E9382] hover:text-[#EAE2D0]'
-                }`}
-              >
-                Nữ
-              </button>
-            </div>
+            ))}
           </div>
         </div>
 
-        {/* Left-aligned Menu Options with Vermilion Brushstroke Hover */}
-        <nav aria-label="Menu chính" className="flex flex-col items-start gap-1.5">
-          <button
-            type="button"
-            disabled={!hasAnySave}
-            onMouseEnter={hoverCue}
-            onClick={() => {
-              soundEngine.unlock();
-              soundEngine.playUiClick();
-              onOpenContinue();
-            }}
-            className="group relative px-4 py-2 text-left text-base font-medium transition-transform duration-150 disabled:opacity-40 disabled:cursor-not-allowed hover:translate-x-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
-          >
-            <span className="absolute inset-y-1 left-0 w-0 bg-[#B8251E]/80 transition-all duration-150 group-hover:w-full group-disabled:w-0 -z-10" />
-            <span className="text-[#D49B42] mr-2.5 font-mono-tabular">&rarr;</span>
-            <span>Tiếp Tục</span>
-          </button>
-
+        <nav aria-label="Menu chính" className="flex flex-col gap-2">
           <button
             type="button"
             data-start="true"
@@ -232,133 +134,98 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               soundEngine.playPaperRustle();
               onNewGame();
             }}
-            className="group relative px-4 py-2.5 text-left text-lg font-display font-bold tracking-wide text-[#EAE2D0] transition-transform duration-150 hover:translate-x-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
+            className="w-full px-4 py-3 bg-[#B8251E] hover:bg-[#D6342A] text-lg font-display font-bold tracking-wide text-[#EAE2D0] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D49B42]"
           >
-            <span className="absolute inset-y-0.5 left-0 w-1.5 bg-[#B8251E] transition-all duration-150 group-hover:w-full -z-10" />
-            <span className="text-[#EAE2D0] mr-2.5 font-mono-tabular">&rarr;</span>
-            <span>Bắt Đầu Mới</span>
+            Bắt Đầu Mới
           </button>
-
           <button
             type="button"
+            disabled={!hasAnySave}
             onMouseEnter={hoverCue}
             onClick={() => {
               soundEngine.unlock();
               soundEngine.playUiClick();
-              onOpenArchive();
+              onOpenContinue();
             }}
-            className="group relative px-4 py-2 text-left text-base text-[#EAE2D0]/90 transition-transform duration-150 hover:translate-x-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
+            className="w-full px-4 py-2.5 border border-[#EAE2D0]/35 text-base text-[#EAE2D0] hover:border-[#D49B42] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:border-[#EAE2D0]/35 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
           >
-            <span className="absolute inset-y-1 left-0 w-0 bg-[#B8251E]/80 transition-all duration-150 group-hover:w-full -z-10" />
-            <span className="text-[#9E9382] group-hover:text-[#EAE2D0] mr-2.5 font-mono-tabular">&rarr;</span>
-            <span>Hồi Ức Đã Qua</span>
-            <span className="ml-3 text-xs text-[#9E9382] font-mono-tabular">
-              {foundSecretsCount}/34 · {unlockedDocsCount}/23 · {totalDefeats} thất bại
-            </span>
+            Tiếp Tục
           </button>
 
-          <button
-            type="button"
-            onMouseEnter={hoverCue}
-            onClick={() => {
-              soundEngine.unlock();
-              soundEngine.playUiClick();
-              onOpenSettings();
-            }}
-            className="group relative px-4 py-2 text-left text-base text-[#EAE2D0]/90 transition-transform duration-150 hover:translate-x-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
-          >
-            <span className="absolute inset-y-1 left-0 w-0 bg-[#B8251E]/80 transition-all duration-150 group-hover:w-full -z-10" />
-            <span className="text-[#9E9382] group-hover:text-[#EAE2D0] mr-2.5 font-mono-tabular">&rarr;</span>
-            <span>Thiết Lập</span>
-          </button>
-
-          {onOpenDeviceModal && (
+          <div className="grid grid-cols-2 gap-x-4 pt-2">
             <button
               type="button"
               onMouseEnter={hoverCue}
               onClick={() => {
                 soundEngine.unlock();
                 soundEngine.playUiClick();
-                onOpenDeviceModal();
+                onOpenArchive();
               }}
-              className="group relative px-4 py-2 text-left text-base text-[#EAE2D0]/90 transition-transform duration-150 hover:translate-x-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
+              className="py-1.5 text-left text-sm text-[#EAE2D0]/80 hover:text-[#EAE2D0] hover:underline underline-offset-4 decoration-[#B8251E] decoration-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
             >
-              <span className="absolute inset-y-1 left-0 w-0 bg-[#B8251E]/80 transition-all duration-150 group-hover:w-full -z-10" />
-              <span className="text-[#D49B42] mr-2.5 font-mono-tabular">&rarr;</span>
-              <span>Thiết Bị: {isTouchControls ? 'Mobile (Cảm ứng)' : 'PC (Bàn phím)'}</span>
+              Hồi Ức Đã Qua
             </button>
-          )}
-
-          <button
-            type="button"
-            onMouseEnter={hoverCue}
-            onClick={() => {
-              soundEngine.unlock();
-              soundEngine.playUiClick();
-              onOpenCredits();
-            }}
-            className="group relative px-4 py-2 text-left text-base text-[#EAE2D0]/90 transition-transform duration-150 hover:translate-x-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
-          >
-            <span className="absolute inset-y-1 left-0 w-0 bg-[#B8251E]/80 transition-all duration-150 group-hover:w-full -z-10" />
-            <span className="text-[#9E9382] group-hover:text-[#EAE2D0] mr-2.5 font-mono-tabular">&rarr;</span>
-            <span>Lời Cảm Ơn</span>
-          </button>
-
-          <button
-            type="button"
-            onMouseEnter={hoverCue}
-            onClick={() => {
-              soundEngine.unlock();
-              soundEngine.playUiClick();
-              onLeaveStreet();
-            }}
-            className="group relative px-4 py-2 text-left text-base text-[#9E9382] hover:text-[#EAE2D0] transition-transform duration-150 hover:translate-x-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
-          >
-            <span className="absolute inset-y-1 left-0 w-0 bg-[#B8251E]/60 transition-all duration-150 group-hover:w-full -z-10" />
-            <span className="mr-2.5 font-mono-tabular">&rarr;</span>
-            <span>Rời Phố</span>
-          </button>
-
-          <div className="pt-3 mt-2 border-t border-[#EAE2D0]/15 w-full max-w-xs space-y-2">
             <button
               type="button"
-              disabled={dlState.running}
               onMouseEnter={hoverCue}
-              onClick={handleDownloadFullGame}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#1B1713]/95 border border-[#D49B42]/75 text-[#E8C547] text-sm font-semibold hover:bg-[#D49B42]/15 hover:border-[#E8C547] disabled:opacity-60 disabled:cursor-wait transition-colors"
+              onClick={() => {
+                soundEngine.unlock();
+                soundEngine.playUiClick();
+                onOpenSettings();
+              }}
+              className="py-1.5 text-left text-sm text-[#EAE2D0]/80 hover:text-[#EAE2D0] hover:underline underline-offset-4 decoration-[#B8251E] decoration-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
             >
-              <Download className="w-4 h-4 shrink-0" />
-              <span>
-                {dlState.running
-                  ? `Đang đóng gói ${dlState.done}/${dlState.total}...`
-                  : 'Tải Toàn Bộ Game (Godot 4 .zip)'}
-              </span>
+              Thiết Lập
             </button>
-            {dlState.running && (
-              <div className="w-full h-1.5 bg-[#EAE2D0]/15 overflow-hidden">
-                <div
-                  className="h-full bg-[#D49B42] transition-all duration-100"
-                  style={{
-                    width: `${Math.min(100, Math.round((dlState.done / Math.max(1, dlState.total)) * 100))}%`,
-                  }}
-                />
-              </div>
+            {onOpenDeviceModal && (
+              <button
+                type="button"
+                onMouseEnter={hoverCue}
+                onClick={() => {
+                  soundEngine.unlock();
+                  soundEngine.playUiClick();
+                  onOpenDeviceModal();
+                }}
+                className="py-1.5 text-left text-sm text-[#EAE2D0]/80 hover:text-[#EAE2D0] hover:underline underline-offset-4 decoration-[#B8251E] decoration-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
+              >
+                Thiết Bị: {isTouchControls ? 'Cảm ứng' : 'PC'}
+              </button>
             )}
-            {dlState.message && (
-              <p className={`text-xs leading-snug ${dlState.isError ? 'text-[#D6342A]' : 'text-[#7BB875]'}`}>
-                {dlState.message}
-              </p>
-            )}
+            <button
+              type="button"
+              onMouseEnter={hoverCue}
+              onClick={() => {
+                soundEngine.unlock();
+                soundEngine.playUiClick();
+                onOpenCredits();
+              }}
+              className="py-1.5 text-left text-sm text-[#EAE2D0]/80 hover:text-[#EAE2D0] hover:underline underline-offset-4 decoration-[#B8251E] decoration-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
+            >
+              Nguồn Lịch Sử
+            </button>
+            <button
+              type="button"
+              onMouseEnter={hoverCue}
+              onClick={() => {
+                soundEngine.unlock();
+                soundEngine.playUiClick();
+                onLeaveStreet();
+              }}
+              className="py-1.5 text-left text-sm text-[#EAE2D0]/80 hover:text-[#EAE2D0] hover:underline underline-offset-4 decoration-[#B8251E] decoration-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
+            >
+              Rời Phố
+            </button>
           </div>
         </nav>
+        </div>
       </div>
 
-      {/* Single flat borderless control hint in bottom safe margin */}
-      <div className="text-xs text-[#9E9382] font-mono-tabular tracking-wide">
-        {isTouchControls
-          ? 'Màn hình cảm ứng: Cần điều khiển ảo góc trái · Nút hành động góc phải · Chạm để tương tác'
-          : 'WASD / Mũi tên Di chuyển · Shift Chạy · Ctrl Rón rén · Space Nhịp tim & Nín thở · Q Im lặng · Click / Z Tương tác · Esc Tạm dừng'}
-      </div>
+      {/* Keyboard hint (not needed on touch screens) */}
+      {!isTouchControls && (
+        <div className="hidden sm:block [@media(max-height:500px)]:hidden shrink-0 text-[11px] text-[#9E9382]/80 font-mono-tabular">
+          WASD Di chuyển · Shift Chạy · Ctrl Rón rén · Space Nín thở · Z Tương tác · Esc Tạm dừng
+        </div>
+      )}
     </div>
   );
 };

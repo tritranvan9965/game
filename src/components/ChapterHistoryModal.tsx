@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ChapterHistoryEntry } from '../types/game';
 import { soundEngine } from '../audio/soundEngine';
+import { CHAPTER_COMPARE } from '../data/sources';
+import { SourceLink } from './SourceLink';
+import { DeclarationPlayer } from './DeclarationPlayer';
 
 interface ChapterHistoryModalProps {
   entry: ChapterHistoryEntry;
@@ -59,49 +62,54 @@ export const ChapterHistoryModal: React.FC<ChapterHistoryModalProps> = ({
     >
       <div className="w-full max-w-4xl max-h-[92vh] flex flex-col ink-panel text-[#EAE2D0] overflow-hidden animate-dialogue-enter">
         {/* Header */}
-        <div className="shrink-0 px-5 py-3.5 border-b border-[#EAE2D0]/15 bg-[#12100E] flex flex-wrap items-center justify-between gap-2">
+        <div className="shrink-0 px-5 py-3.5 [@media(max-height:500px)]:py-1.5 border-b border-[#EAE2D0]/15 bg-[#12100E] flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="text-[11px] font-mono-tabular uppercase tracking-[0.2em] text-[#D49B42]">
               {entry.periodLabel}
             </div>
-            <h2 className="font-display font-bold text-lg sm:text-2xl text-[#EAE2D0] leading-tight mt-0.5">
+            <h2 className="font-display font-bold text-lg sm:text-2xl [@media(max-height:500px)]:text-base text-[#EAE2D0] leading-tight mt-0.5">
               {entry.title}
             </h2>
           </div>
           <div className="text-xs font-mono-tabular text-[#9E9382] shrink-0">
-            Ảnh tư liệu {slideIdx + 1}/{entry.slides.length}
+            Trang {slideIdx + 1}/{entry.slides.length}
           </div>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto ink-scroll p-4 sm:p-6 space-y-5">
-          {/* 16:9 Archival Woodcut Artwork */}
-          <div className="relative w-full aspect-video border border-[#EAE2D0]/30 bg-[#14110E] overflow-hidden">
-            {!imgFailed ? (
-              <img
-                src={slide.imagePath}
-                alt={slide.caption}
-                referrerPolicy="no-referrer"
-                onError={() => setImgFailed(true)}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#231C16] via-[#14110E] to-[#0B0A09]">
-                <div className="font-display font-bold text-lg text-[#D49B42] mb-2">
-                  {slide.yearLabel}
-                </div>
-                <p className="text-sm text-[#EAE2D0]/80 max-w-md">{slide.caption}</p>
+        <div className="flex-1 overflow-y-auto ink-scroll p-4 sm:p-6 [@media(max-height:500px)]:py-2 space-y-5">
+          {entry.chapter === 3 && <DeclarationPlayer />}
+
+          {/* Archival photo with credit, or a text frame when no real photo was found */}
+          {slide.photo && !imgFailed ? (
+            <figure className="border border-[#EAE2D0]/30 bg-[#14110E]">
+              <div className="relative">
+                <img
+                  src={slide.imagePath}
+                  alt={slide.photo.caption}
+                  onError={() => setImgFailed(true)}
+                  className="w-full max-h-[52vh] [@media(max-height:500px)]:max-h-[38vh] object-contain bg-black"
+                />
+                <a
+                  href={slide.photo.pageUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="absolute right-0 bottom-0 max-w-full bg-black/75 px-2 py-1 text-[10px] font-mono-tabular text-[#EAE2D0] underline underline-offset-2"
+                >
+                  {slide.photo.credit}
+                </a>
               </div>
-            )}
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#080706]/96 via-[#080706]/80 to-transparent px-4 pt-8 pb-3">
-              <div className="text-[11px] font-mono-tabular text-[#E8C547]">
-                {slide.yearLabel}
-              </div>
-              <div className="text-xs sm:text-sm text-[#EAE2D0] mt-0.5">
-                {slide.caption}
-              </div>
+              <figcaption className="px-3 py-2 text-xs sm:text-sm">
+                {slide.photo.caption}
+              </figcaption>
+            </figure>
+          ) : (
+            <div className="border border-[#EAE2D0]/30 p-6 text-center bg-gradient-to-br from-[#231C16] via-[#14110E] to-[#0B0A09]">
+              <div className="font-display font-bold text-lg text-[#D49B42] mb-2">{slide.yearLabel}</div>
+              <p className="text-sm text-[#EAE2D0]/80 max-w-md mx-auto">{slide.caption}</p>
+              <p className="mt-2 text-[11px] text-[#9E9382]">Chưa có ảnh tư liệu được phép dùng cho mốc này.</p>
             </div>
-          </div>
+          )}
 
           {/* Slide Navigation Dots */}
           {entry.slides.length > 1 && (
@@ -116,14 +124,14 @@ export const ChapterHistoryModal: React.FC<ChapterHistoryModalProps> = ({
                 className="flex items-center gap-1 px-3 py-1.5 text-xs border border-[#EAE2D0]/25 text-[#EAE2D0] hover:border-[#D49B42] disabled:opacity-35"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
-                <span>Hình trước</span>
+                <span>Trang trước</span>
               </button>
               <div className="flex items-center gap-2">
                 {entry.slides.map((s, idx) => (
                   <button
                     key={s.imagePath}
                     type="button"
-                    aria-label={`Xem hình ${idx + 1}`}
+                    aria-label={`Xem trang ${idx + 1}`}
                     onClick={() => {
                       soundEngine.playTabSwitch();
                       setSlideIdx(idx);
@@ -143,7 +151,7 @@ export const ChapterHistoryModal: React.FC<ChapterHistoryModalProps> = ({
                 }}
                 className="flex items-center gap-1 px-3 py-1.5 text-xs border border-[#EAE2D0]/25 text-[#EAE2D0] hover:border-[#D49B42] disabled:opacity-35"
               >
-                <span>Hình sau</span>
+                <span>Trang sau</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -175,15 +183,47 @@ export const ChapterHistoryModal: React.FC<ChapterHistoryModalProps> = ({
             </div>
           </div>
 
+          {/* In game vs. real life */}
+          <div className="border-t border-[#EAE2D0]/15 pt-4">
+            <div className="text-[11px] font-mono-tabular uppercase tracking-[0.18em] text-[#9E9382] mb-2.5">
+              Sổ đối chiếu: trong game và ngoài đời
+            </div>
+            <div className="space-y-2.5">
+              {CHAPTER_COMPARE[entry.chapter].map((row) => (
+                <div key={row.game} className="border border-[#EAE2D0]/15 bg-[#161310] p-3 text-xs sm:text-[13px] leading-snug">
+                  <span
+                    className={`inline-block px-1.5 py-0.5 mb-1.5 border text-[10px] font-mono-tabular uppercase ${
+                      row.tag === 'Có thật' ? 'border-[#7BB875] text-[#7BB875]' : 'border-[#D49B42] text-[#D49B42]'
+                    }`}
+                  >
+                    {row.tag}
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
+                    <div><span className="text-[#9E9382]">Trong game: </span>{row.game}</div>
+                    <div><span className="text-[#9E9382]">Ngoài đời: </span>{row.real}</div>
+                  </div>
+                  {row.sources.length > 0 && (
+                    <ul className="mt-2 space-y-0.5 text-[11px] text-[#9E9382]">
+                      {row.sources.map((id) => (
+                        <li key={id}><SourceLink id={id} /></li>
+                      ))}
+                      {row.where && <li>Vị trí: {row.where}</li>}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
           <blockquote className="text-sm italic text-[#D49B42] text-center pt-1">
             “{entry.summaryQuote}”
           </blockquote>
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 px-5 py-3 border-t border-[#EAE2D0]/15 bg-[#12100E] flex items-center justify-between gap-3">
+        <div className="shrink-0 px-5 py-3 [@media(max-height:500px)]:py-1.5 border-t border-[#EAE2D0]/15 bg-[#12100E] flex items-center justify-between gap-3">
           <span className="text-[11px] font-mono-tabular text-[#9E9382] hidden sm:inline">
-            Mũi tên trái/phải đổi ảnh · Enter / Esc tiếp tục
+            Mũi tên trái/phải đổi trang · Enter / Esc tiếp tục
           </span>
           <button
             type="button"

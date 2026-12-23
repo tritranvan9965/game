@@ -1,15 +1,19 @@
 import { EncounterDef, GameStateSnapshot } from '../types/game';
 
+import { tr } from '../i18n';
+
 export function formatText(text: string, state: GameStateSnapshot): string {
   const isMale = state.gender === 'nam';
-  return text
+  return tr(text)
     .replaceAll('{name}', state.playerName)
-    .replaceAll('{pronoun}', isMale ? 'cậu' : 'em')
-    .replaceAll('{Pronoun}', isMale ? 'Cậu' : 'Em')
-    .replaceAll('{youthLabel}', isMale ? 'thanh niên' : 'cô gái trẻ')
-    .replaceAll('{guardExcuse}', isMale ? 'thợ sửa ống nước ca đêm Nhà máy đèn Bờ Hồ' : 'đi mua thuốc cho mẹ ho ra máu')
-    .replaceAll('{studentName}', isMale ? 'Anh Lâm' : 'Chị Lan')
-    .replaceAll('{columnName}', isMale ? 'Thanh niên Cứu quốc' : 'Phụ nữ Cứu quốc áo dài trắng dưới chân kỳ đài');
+    .replaceAll('{posted}', String(state.flags.postedWalls.length))
+    .replaceAll('{missing}', String(Math.max(0, 5 - state.flags.postedWalls.length)))
+    .replaceAll('{pronoun}', tr(isMale ? 'cậu' : 'em'))
+    .replaceAll('{Pronoun}', tr(isMale ? 'Cậu' : 'Em'))
+    .replaceAll('{youthLabel}', tr(isMale ? 'thanh niên' : 'cô gái trẻ'))
+    .replaceAll('{guardExcuse}', tr(isMale ? 'thợ sửa ống nước ca đêm Nhà máy đèn Bờ Hồ' : 'đi mua thuốc cho mẹ ho ra máu'))
+    .replaceAll('{studentName}', tr(isMale ? 'Anh Lâm' : 'Chị Lan'))
+    .replaceAll('{columnName}', tr(isMale ? 'Thanh niên Cứu quốc' : 'Phụ nữ Cứu quốc áo dài trắng dưới chân kỳ đài'));
 }
 
 export const ENCOUNTERS: Record<string, EncounterDef> = {
@@ -197,7 +201,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
         mood: 'hopeful',
         flavorText: '* Nạy nhẹ viên gạch vữa bở, bên dưới có một cuộn báo gấp tư bằng giấy bản.',
         lines: [
-          'Đó là tờ Báo Cứu Quốc in bằng bàn thạch ngày 15/7/1945, mực đen nhòe nhưng nét chữ còn sắc lạnh: "Phá kho thóc của giặc Nhật để cứu đói cho dân!"',
+          'Đó là tờ Báo Cứu Quốc in bằng bàn thạch, mực đen nhòe nhưng nét chữ còn sắc lạnh: "Phá kho thóc, giải quyết nạn đói!"',
         ],
         choices: [
           {
@@ -207,7 +211,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
             unlockDocs: ['doc_03'],
             unlockSecrets: ['sec_1_2'],
             grantItems: ['item_newspaper'],
-            resultLines: ['Mở khóa Tư liệu: "Báo Cứu Quốc in bằng bàn thạch (15/7/1945)" & Chi tiết ẩn!'],
+            resultLines: ['Mở khóa Tư liệu: "Báo Cứu Quốc bí mật in bằng đá" & Chi tiết ẩn!'],
             completeEncounter: true,
           },
         ],
@@ -608,7 +612,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
             failReason: {
               title: 'Bị giữ lại ở chốt gác',
               detail: 'Hành động ôm giỏ lùi lại hay lớn tiếng khiến tên hạ sĩ quan Nhật lập tức giật giỏ kiểm tra và phát hiện xấp truyền đơn.',
-              historicalNote: 'Hàng trăm chiến sĩ giao liên năm 1945 đã dựa vào sự điềm tĩnh và vỏ bọc hợp pháp để đi qua mũi súng địch.',
+              historicalNote: 'Người liên lạc bí mật thời ấy phải dựa vào sự điềm tĩnh và vỏ bọc hợp pháp để đi qua mũi súng địch.',
               hint: 'Hãy xuất trình giấy tờ hoặc giữ bình tĩnh theo đúng vỏ bọc Nam / Nữ của bạn.',
             },
           },
@@ -877,6 +881,45 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
             label: 'Báo cáo đã hoàn thành việc dán truyền đơn',
             command: 'HANH_DONG',
             resultLines: ['Bác thợ in kiểm tra...'],
+            completeEncounter: true,
+          },
+        ],
+      },
+      report_ok: {
+        id: 'report_ok',
+        speaker: 'Bác thợ in',
+        portrait: 'bac_tho_in',
+        mood: 'hopeful',
+        flavorText: '* Bác lật tờ danh sách, gạch đủ năm dấu than rồi tháo kính lau vào vạt áo.',
+        lines: [
+          '"Đủ cả năm chỗ. Sáng mai người đi chợ, người kéo xe đều đọc được. Làm khá lắm."',
+          '"Tin trên gửi xuống: phát xít đang thua to, thời cơ sắp tới. Cơ sở mình phải sẵn sàng từng giờ."',
+          '"Về nghỉ đi. Mấy hôm nữa nghe hiệu thì ra rạp hát, Chị Hạnh chờ {pronoun} ở đó."',
+        ],
+        choices: [
+          {
+            id: 'report_next',
+            label: 'Nhận lời dặn, bước sang những ngày sục sôi tháng Tám',
+            command: 'HANH_DONG',
+            completeEncounter: true,
+          },
+        ],
+      },
+      report_short: {
+        id: 'report_short',
+        speaker: 'Bác thợ in',
+        portrait: 'bac_tho_in',
+        mood: 'stern',
+        flavorText: '* Bác đếm lại danh sách rồi lắc đầu, hạ giọng.',
+        lines: [
+          '"Mới có {posted}/5 chỗ, còn thiếu {missing}. Bà con ngoài ấy chưa thấy thì coi như ta chưa làm."',
+          '"Quay lại Phố cũ dán cho đủ. Thiếu giấy thì lục hòm trong ngõ này. Xong hãy về gõ cửa."',
+        ],
+        choices: [
+          {
+            id: 'report_back',
+            label: 'Vâng, cháu quay lại dán cho đủ',
+            command: 'HANH_DONG',
             completeEncounter: true,
           },
         ],
@@ -1231,7 +1274,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
         mood: 'stern',
         flavorText: '* Bác thợ cả khoanh tay trước ngực, mắt nhìn đăm đăm vào bánh răng thép.',
         lines: [
-          '"Này, mật thám hay người ngoài giả làm công nhân? Cậu/cô ăn mặc thư sinh vào đây vận động đình công à? Bỏ búa dập lò thì lấy cám đổ vào mồm đàn con à?"',
+          '"Này, mật thám hay người ngoài giả làm công nhân? {Pronoun} ăn mặc thư sinh vào đây vận động đình công à? Bỏ búa dập lò thì lấy cám đổ vào mồm đàn con à?"',
         ],
         choices: [
           {
@@ -1249,7 +1292,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
           },
           {
             id: 'f1_doc',
-            label: 'Đưa Báo Cứu Quốc (15/7): Lời hiệu triệu phá kho thóc cứu đói toàn dân',
+            label: 'Đưa Báo Cứu Quốc: Lời hiệu triệu phá kho thóc cứu đói toàn dân',
             command: 'TU_LIEU',
             requiresDoc: 'doc_03',
             lockedHint: 'Cần tìm đọc Báo Cứu Quốc (viên gạch lỏng ở Gác trọ) để dùng dẫn chứng này.',
@@ -1263,7 +1306,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
             failReason: {
               title: 'Hứa suông trước người lao động',
               detail: 'Bác thợ cả nổi giận vì lời hứa hão huyền thiếu thực tế, cho rằng bạn là kẻ kích động và tống cổ khỏi xưởng.',
-              historicalNote: 'Chỉ thị 15/8 nghiêm cấm việc hứa suông hay lừa dối quần chúng để lôi kéo.',
+              historicalNote: 'Chị Hạnh đã dặn: không hứa suông, không lừa dối bà con để lôi kéo.',
               hint: 'Hãy nói thẳng vào thực tế nạn vơ vét và quyền tự quyết của người thợ.',
             },
           },
@@ -1338,7 +1381,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
             failReason: {
               title: 'Manh động cướp súng giặc',
               detail: 'Bác thợ cả quát lớn cho rằng bạn là kẻ khiêu khích đẩy công nhân vào chỗ chết trước nòng súng máy.',
-              historicalNote: 'Nếu manh động nổ súng đơn lẻ ngày 16–17/8, quân Nhật sẽ có cớ đàn áp đẫm máu trước khi Tổng khởi nghĩa nổ ra.',
+              historicalNote: 'Nếu manh động nổ súng đơn lẻ ngày 16–17/8, quân Nhật có thể lấy cớ đàn áp trước khi Tổng khởi nghĩa nổ ra.',
               hint: 'Hãy nhấn mạnh tính tổ chức và kỷ luật bất bạo động.',
             },
           },
@@ -1735,7 +1778,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
         portrait: 'narrator',
         mood: 'tense',
         flavorText: '* Tiếng loa phóng thanh rè rè chuẩn bị khai mạc buổi mít tinh.',
-        lines: ['Giữ vững nhịp tim. Ý CHÍ KIÊN ĐỊNH của bạn đang dâng cao.'],
+        lines: ['Giữ vững tinh thần. Ý CHÍ KIÊN ĐỊNH của bạn đang dâng cao.'],
         choices: [
           {
             id: 'save_nhl_ok',
@@ -1751,7 +1794,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
 
   enc_ch2_heartbeat: {
     id: 'enc_ch2_heartbeat',
-    title: 'Mít tinh 17/8 — Thử thách Nhịp tim Giữ cờ',
+    title: 'Mít tinh 17/8 — Giữ cờ chờ hiệu lệnh',
     subtitle: 'Chờ đúng hiệu lệnh Tiến quân ca',
     specialMode: 'heartbeat_flag',
     initialStepId: 'wait_signal',
@@ -1783,7 +1826,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
         portrait: 'narrator',
         mood: 'hopeful',
         flavorText: '* Từ các làng ven đô, bà con kéo vào rầm rộ với gậy tầm vông, cuốc xẻng, câu liêm.',
-        lines: ['"Chân đất đi bộ từ tờ mờ sáng tới đây rồi cô/cậu ạ. Hôm nay nhất định phải giành lại quyền sống!"'],
+        lines: ['"Chân đất đi bộ từ tờ mờ sáng tới đây rồi {pronoun} ạ. Hôm nay nhất định phải giành lại quyền sống!"'],
         choices: [
           {
             id: 'farm_ok',
@@ -1870,7 +1913,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
         portrait: 'narrator',
         mood: 'hopeful',
         flavorText: '* Giữa dòng người cuồn cuộn tiến về trung tâm.',
-        lines: ['Bạn nghe thấy nhịp bước chân của mười vạn đồng bào hòa làm một. Lòng ngập tràn Ý CHÍ KIÊN ĐỊNH.'],
+        lines: ['Bạn nghe thấy nhịp bước chân của hàng chục vạn đồng bào hòa làm một. Lòng ngập tràn Ý CHÍ KIÊN ĐỊNH.'],
         choices: [
           {
             id: 'save_tt_ok',
@@ -1937,7 +1980,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
         mood: 'tense',
         flavorText: '* Cổng trại đóng chặt. Hai cỗ xe tăng Nhật chĩa nòng pháo đen ngòm ra đường. Lính Nhật quỳ bồng súng, ngón tay đặt lên cò.',
         lines: [
-          'Cán bộ đầu đoàn bước lên thương lượng với sĩ quan Nhật. Phía sau, có vài người bắt đầu run rẩy trước họng pháo lạnh buốt.',
+          'Đại diện cách mạng bước lên thương lượng với sĩ quan Nhật. Phía sau, có vài người bắt đầu run rẩy trước họng pháo lạnh buốt.',
           'Chỉ một bước hoảng loạn bỏ chạy sẽ làm tan vỡ cả hàng ngũ và dẫn tới thảm họa!',
         ],
         choices: [
@@ -1956,7 +1999,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
             unlockSecrets: ['sec_3_5'],
             resultMood: 'hopeful',
             resultLines: [
-              'Sự im lặng kiên định của hàng vạn ánh mắt làm đối phương chùn bước! Viên chỉ huy Nhật từ từ hạ kiếm lệnh, nòng pháo xe tăng chúc xuống, hai cỗ xe bọc thép rút lui và cánh cổng trại mở toang!',
+              'Đại diện cách mạng kiên trì thuyết phục, còn hàng vạn người phía sau vẫn đứng vững! Viên chỉ huy Nhật từ từ hạ kiếm lệnh, nòng pháo xe tăng chúc xuống, đến chiều xe tăng Nhật rút đi và cánh cổng trại mở toang!',
             ],
             completeEncounter: true,
           },
@@ -1969,7 +2012,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
             unlockSecrets: ['sec_3_5'],
             resultMood: 'hopeful',
             resultLines: [
-              'Bạn giữ chặt tay đồng đội bên cạnh, giữ nguyên hàng ngũ không hề nao núng. Xe tăng Nhật rút lui, cánh cổng Trại Bảo an binh mở toang!',
+              'Bạn giữ chặt tay đồng đội bên cạnh, giữ nguyên hàng ngũ trong lúc đại diện cách mạng thương lượng. Đến chiều xe tăng Nhật rút đi, cánh cổng Trại Bảo an binh mở toang!',
             ],
             completeEncounter: true,
           },
@@ -1980,7 +2023,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
             failReason: {
               title: 'Rời khỏi hàng trước Trại Bảo an binh',
               detail: 'Một người hoảng loạn bỏ chạy kéo theo đám đông xô đẩy hỗn loạn. Lính Nhật lên đạn nổ súng thị uy khiến đoàn biểu tình bị đẩy lùi.',
-              historicalNote: 'Ngày 19/8/1945, chính kỷ luật đứng vững không lùi của quần chúng đã buộc quân Nhật tại Trại Bảo an binh phải nhượng bộ.',
+              historicalNote: 'Ngày 19/8/1945, quần chúng đứng vững và đại diện cách mạng thương lượng đã khiến quân Nhật tại Trại Bảo an binh rút đi.',
               hint: 'Hãy nhớ lời thề kỷ luật sáng 19/8: nắm tay người bên cạnh và đứng yên trong hàng!',
             },
           },
@@ -2051,8 +2094,8 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
         mood: 'hopeful',
         flavorText: '* Cậu bé giao báo Hàng Buồm năm nào nay đội mũ ca-lô giấy, tay phất lá cờ nhỏ chạy dọc dãy đèn lồng.',
         lines: [
-          '"{name}! Nhớ đêm đầu tháng Bảy chúng mình còn nép sau chum nước tránh đèn pin ở Phố cũ không?"',
-          '"Bây giờ chẳng còn ai cắt trắng tờ báo nữa rồi! Báo Cứu Quốc ra số đặc biệt truyền tin cả Hà Nội đã về tay nhân dân! Hẹn gặp lại {pronoun} sáng 2/9 ở Ba Đình nhé!"',
+          '"{name}! Nhớ đêm cuối tháng Bảy chúng mình còn nép sau chum nước tránh đèn pin ở Phố cũ không?"',
+          '"Bây giờ chẳng còn ai cắt trắng tờ báo nữa rồi! Cả phố đang truyền nhau tin Hà Nội đã về tay nhân dân! Hẹn gặp lại {pronoun} sáng 2/9 ở Ba Đình nhé!"',
         ],
         choices: [
           {
@@ -2060,7 +2103,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
             label: 'Đập tay ăn mừng cùng cậu bé dưới ánh đèn lồng đỏ',
             command: 'NHUN_NHUONG',
             setFlags: { nightTransitionSeenCh3: true },
-            resultLines: ['Cậu bé cười giòn tan rồi chạy tiếp về phía Hồ Gươm rao số báo đặc biệt.'],
+            resultLines: ['Cậu bé cười giòn tan rồi chạy tiếp về phía Hồ Gươm rao tin thắng lợi.'],
             completeEncounter: true,
           },
         ],
@@ -2070,8 +2113,8 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
 
   enc_ch3_lanterns: {
     id: 'enc_ch3_lanterns',
-    title: 'Dãy đèn lồng & Lễ duyệt binh 28/8',
-    subtitle: 'Hà Nội 19–28/8/1945 · Tư liệu lịch sử',
+    title: 'Dãy đèn lồng & Giải phóng quân 30/8',
+    subtitle: 'Hà Nội 19–30/8/1945 · Tư liệu lịch sử',
     initialStepId: 'start',
     steps: {
       start: {
@@ -2082,7 +2125,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
         flavorText: '* Những tấm truyền đơn dán vội đêm tháng Bảy nay đã hóa thành hàng vạn lá cờ đỏ và băng rôn Độc Lập giăng khắp phố.',
         lines: [
           'Đêm 19/8, lần đầu tiên sau nhiều năm chiến tranh, phố cổ Hà Nội bật sáng đèn lồng và vang tiếng hát Tự do suốt đêm.',
-          'Chín ngày sau, chiều 28/8/1945, đoàn Giải phóng quân từ chiến khu Việt Bắc tiến về duyệt binh qua Quảng trường Nhà hát Lớn trong vòng tay đón chào của nhân dân.',
+          'Ngày 30/8/1945, hai chi đội Giải phóng quân từ chiến khu về ra mắt tại Quảng trường Nhà hát Lớn trong vòng tay đón chào của nhân dân.',
         ],
         choices: [
           {
@@ -2092,7 +2135,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
             unlockDocs: ['doc_21'],
             unlockSecrets: ['sec_3_8'],
             setFlags: { nightTransitionSeenCh3: true },
-            resultLines: ['Mở khóa Tư liệu: "Đêm 19/8 và Lễ duyệt binh 28/8" & Chi tiết ẩn!'],
+            resultLines: ['Mở khóa Tư liệu: "Đêm 19/8 và Giải phóng quân ra mắt ngày 30/8" & Chi tiết ẩn!'],
             completeEncounter: true,
           },
         ],

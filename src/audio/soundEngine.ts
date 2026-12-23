@@ -6,7 +6,7 @@ export type { AmbienceMode, StepKind };
 /**
  * Procedural Web Audio API sound engine for Ngọn Lửa Dưới Tro Tàn:
  * - Surface & stance footsteps (cộp cộp, guốc mộc, sỏi, vũng nước, sàn gỗ, rón rén, chạy)
- * - Gestures & stealth cues (Q im lặng, Space nín thở, vào/ra bóng tối, đèn pin rọi, báo động)
+ * - Gestures & stealth cues (Space nín thở, vào/ra bóng tối, đèn pin rọi, báo động)
  * - Interactions & UI (mở cửa, cửa khóa, phết hồ dán, kéo ròng rọc, gõ ám hiệu, tim đập, mở/đóng sổ tay)
  * - 16 distinct environmental soundscapes for Title Screen + all 15 Hanoi 1945 maps
  */
@@ -192,26 +192,6 @@ class SoundEngine {
     this.playFootstep('guard', volume01);
   }
 
-  public playSilentToggle(active: boolean) {
-    const vol = this.getSfxGain();
-    if (vol <= 0.01) return;
-    this.markDom('lastSfx', active ? 'silent_on' : 'silent_off');
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(active ? 260 : 185, now);
-    osc.frequency.exponentialRampToValueAtTime(active ? 145 : 290, now + 0.11);
-    gain.gain.setValueAtTime(0.085 * vol, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.14);
-  }
 
   public playBreathHold(holding: boolean) {
     const vol = this.getSfxGain();

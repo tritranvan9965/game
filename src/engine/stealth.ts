@@ -30,6 +30,7 @@ export const DEFAULT_SETTINGS: SettingsState = {
   joystickSize: 1,
   joystickOpacity: 0.7,
   leftHanded: false,
+  language: 'vi',
 };
 
 export function createInitialFlags(): GameProgressFlags {
@@ -96,18 +97,14 @@ export const SPRINT_EXHAUSTED_RECOVERY_SECONDS = 5.0;
 export const SPRINT_PARTIAL_RECOVERY_SECONDS = 3.0;
 export const SPRINT_TURN_GUARD_RADIUS = 220;
 
-export const HEARTBEAT_CYCLE_SECONDS = 1.15;
-export const HEARTBEAT_WINDOW_MIN = 0.58;
-export const HEARTBEAT_WINDOW_MAX = 0.86;
-export const HEARTBEAT_REQUIRED_HITS = 4;
-export const HEARTBEAT_HIT_WINDOW = 0.22;
+/** Số lần được thoát khi bị phát hiện; hết lượt mà lộ tiếp thì bị bắt. */
+export const MAX_ESCAPES = 3;
+/** Giây bất khả xâm phạm sau mỗi lần thoát. */
+export const ESCAPE_GRACE_SECONDS = 3;
 
-export type HeartbeatSide = 'L' | 'R';
-
-export interface HeartbeatBeat {
-  id: number;
-  side: HeartbeatSide;
-  progress: number; // 0 = outer edge, 1 = aligned with center heart
+export function resolveDetection(escapesUsed: number): { caught: boolean; escapesUsed: number } {
+  if (escapesUsed >= MAX_ESCAPES) return { caught: true, escapesUsed: MAX_ESCAPES };
+  return { caught: false, escapesUsed: escapesUsed + 1 };
 }
 
 export interface SprintStaminaState {
@@ -179,25 +176,6 @@ export function turnGuardsOnNearbySprint(
     return g;
   });
   return { guards: next, turnedAny };
-}
-
-export function evaluateHeartbeatTap(
-  phase01: number,
-  windowMin = HEARTBEAT_WINDOW_MIN,
-  windowMax = HEARTBEAT_WINDOW_MAX
-): 'hit' | 'miss' {
-  const norm = ((phase01 % 1) + 1) % 1;
-  return norm >= windowMin && norm <= windowMax ? 'hit' : 'miss';
-}
-
-export function evaluateDoorsHeartbeatInput(
-  beatSide: HeartbeatSide,
-  inputSide: HeartbeatSide,
-  progress01: number,
-  hitWindow = HEARTBEAT_HIT_WINDOW
-): 'hit' | 'miss' {
-  if (beatSide !== inputSide) return 'miss';
-  return Math.abs(1 - progress01) <= hitWindow ? 'hit' : 'miss';
 }
 
 /** Smoothly attenuates guard bootstep volume as distance increases. */
@@ -314,7 +292,8 @@ export function isCrowdedRoomId(roomId: RoomId): boolean {
 }
 
 /** Shared camera zoom matching both live Web canvas and Godot 4.7 Camera2D. */
-export function getCameraZoom(viewportWidth: number): number {
+export function getCameraZoom(viewportWidth: number, viewportHeight = Infinity): number {
+  if (viewportHeight < 500) return 1.35; // phone held in landscape
   return viewportWidth < 768 ? 1.6 : 1.95;
 }
 

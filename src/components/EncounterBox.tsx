@@ -10,8 +10,6 @@ import {
 import { PortraitArt } from './PortraitArt';
 import { soundEngine } from '../audio/soundEngine';
 
-type CommandFilter = 'QUAN_SAT' | 'HANH_DONG' | 'TU_LIEU' | 'NHUN_NHUONG';
-
 interface EncounterBoxProps {
   encounter: EncounterDef;
   gameState: GameStateSnapshot;
@@ -38,7 +36,6 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
 }) => {
   const [stepId, setStepId] = useState(encounter.initialStepId);
   const [trustPoints, setTrustPoints] = useState(0);
-  const [commandFilter, setCommandFilter] = useState<CommandFilter | null>(null);
   const [lineIndex, setLineIndex] = useState(0);
   const [revealedChars, setRevealedChars] = useState(0);
   const [feedbackLines, setFeedbackLines] = useState<string[] | null>(null);
@@ -59,7 +56,6 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
   useEffect(() => {
     setStepId(encounter.initialStepId);
     setTrustPoints(0);
-    setCommandFilter(null);
     setLineIndex(0);
     setRevealedChars(0);
     setFeedbackLines(null);
@@ -76,7 +72,7 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
   const activeLines = useMemo(() => {
     const raw = feedbackLines ?? currentStep.lines;
     return raw.map((l) => formatText(l, gameState));
-  }, [feedbackLines, currentStep.lines, gameState]);
+  }, [feedbackLines, currentStep.lines, gameState, settings.language]);
 
   const fullCurrentLine = activeLines[lineIndex] || '';
   const delayMs = getTextDelayMs(settings.textSpeed);
@@ -183,12 +179,18 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
       return; // Parent opens Game Over modal immediately
     }
 
-    if (choice.nextStepId && encounter.steps[choice.nextStepId]) {
-      setStepId(choice.nextStepId);
+    const nextStepId =
+      choice.id === 'report_done'
+        ? gameState.flags.postedWalls.length >= 5
+          ? 'report_ok'
+          : 'report_short'
+        : choice.nextStepId;
+
+    if (nextStepId && encounter.steps[nextStepId]) {
+      setStepId(nextStepId);
       setFeedbackLines(null);
       setFeedbackMood(null);
       setLineIndex(0);
-      setCommandFilter(null);
       return;
     }
 
@@ -256,42 +258,15 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
     }
   };
 
-  const availableTabs = useMemo(() => {
-    const allTabs: { id: CommandFilter; label: string }[] = [
-      { id: 'QUAN_SAT', label: 'QUAN SÁT' },
-      { id: 'HANH_DONG', label: 'HÀNH ĐỘNG' },
-      { id: 'TU_LIEU', label: 'TƯ LIỆU' },
-      { id: 'NHUN_NHUONG', label: 'NHÚN NHƯỜNG' },
-    ];
-    return allTabs.filter((tab) => currentStep.choices.some((c) => c.command === tab.id));
-  }, [currentStep.choices]);
-
-  useEffect(() => {
-    if (commandFilter !== null && !availableTabs.some((t) => t.id === commandFilter)) {
-      setCommandFilter(null);
-    }
-  }, [availableTabs, commandFilter]);
-
-  const visibleChoices = useMemo(() => {
-    if (commandFilter === null) return currentStep.choices;
-    const filtered = currentStep.choices.filter((c) => c.command === commandFilter);
-    return filtered.length > 0 ? filtered : currentStep.choices;
-  }, [currentStep.choices, commandFilter]);
-
-  const tabGridClass =
-    availableTabs.length <= 1
-      ? 'grid-cols-1'
-      : availableTabs.length === 2
-      ? 'grid-cols-2'
-      : availableTabs.length === 3
-      ? 'grid-cols-3'
-      : 'grid-cols-2 sm:grid-cols-4';
+  const visibleChoices = currentStep.choices;
 
   // Hotkeys 1, 2, 3, 4 for rapid choice selection matching the 3-button layout
   useEffect(() => {
     const onChoiceKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (!isAllLinesFinished || pendingClose || encounter.specialMode) return;
+      // special encounters only block hotkeys while their mini-game is on screen
+      const inMiniGame = encounter.specialMode && !(encounter.specialMode === 'knock_code' && stepId !== 'knock');
+      if (!isAllLinesFinished || pendingClose || inMiniGame) return;
       const num = parseInt(e.key, 10);
       if (!isNaN(num) && num >= 1 && num <= visibleChoices.length) {
         e.preventDefault();
@@ -310,16 +285,16 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
     <div
       role="dialog"
       aria-label={formatText(encounter.title, gameState)}
-      className="fixed inset-x-0 bottom-0 z-30 px-2.5 pb-3 pt-16 sm:px-5 sm:pb-5 sm:pt-20 flex justify-center pointer-events-auto"
+      className="fixed inset-x-0 bottom-0 z-30 px-2.5 pb-3 pt-16 sm:px-5 sm:pb-5 sm:pt-20 [@media(max-height:500px)]:!pt-10 [@media(max-height:500px)]:!pb-1 flex justify-center pointer-events-auto"
     >
       <div
         key={encounter.id}
         className="relative w-full max-w-5xl ink-panel text-[#EAE2D0] animate-dialogue-enter overflow-visible"
       >
         {/* Pop-out Character Portrait positioned on outer overflow-visible panel so mobile never clips it */}
-        <div className="pointer-events-none absolute left-3 sm:left-5 -top-[44px] sm:-top-[66px] w-[88px] sm:w-[138px] z-30">
+        <div className="pointer-events-none absolute left-3 sm:left-5 -top-[44px] sm:-top-[66px] w-[88px] sm:w-[138px] [@media(max-height:500px)]:!-top-[36px] [@media(max-height:500px)]:!w-[72px] z-30">
           <div
-            className={`w-[88px] h-[104px] sm:w-[138px] sm:h-[154px] border-2 bg-[#14110E] overflow-hidden shadow-[0_8px_22px_rgba(0,0,0,0.72)] transition-colors ${
+            className={`w-[88px] h-[104px] sm:w-[138px] sm:h-[154px] [@media(max-height:500px)]:!w-[72px] [@media(max-height:500px)]:!h-[84px] border-2 bg-[#14110E] overflow-hidden shadow-[0_8px_22px_rgba(0,0,0,0.72)] transition-colors ${
               mood === 'hostile'
                 ? 'border-[#D6342A] animate-crimson-rim'
                 : mood === 'hopeful'
@@ -339,23 +314,10 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
         </div>
 
         {/* Top-Edge Flush Speaker Nameplate Tab ("Tên nv") directly right of popping portrait */}
-        <div className="absolute left-[110px] sm:left-[170px] bottom-full z-20 flex items-end gap-2 max-w-[calc(100%-210px)] sm:max-w-[calc(100%-340px)]">
+        <div className="absolute left-[110px] sm:left-[170px] [@media(max-height:500px)]:!left-[94px] bottom-full z-20 flex items-end gap-2 max-w-[calc(100%-210px)] sm:max-w-[calc(100%-340px)]">
           <div className="px-3.5 sm:px-4 py-1 bg-[#B8251E] border-2 border-b-0 border-[#D9D0BD] font-display font-bold text-xs sm:text-sm text-[#EAE2D0] tracking-wide truncate shadow-[0_-4px_12px_rgba(0,0,0,0.45)]">
             {speakerDisplay}
           </div>
-          <span className="hidden md:inline-block pb-1 text-[10px] font-mono-tabular uppercase tracking-wider text-[#D49B42] truncate">
-            {mood === 'hostile'
-              ? 'Gay gắt'
-              : mood === 'hopeful'
-              ? 'Hy vọng'
-              : mood === 'tears'
-              ? 'Cảm động'
-              : mood === 'tense'
-              ? 'Căng thẳng'
-              : mood === 'stern'
-              ? 'Nghiêm khắc'
-              : 'Trầm tĩnh'}
-          </span>
         </div>
 
         {/* Top-Right Compact Controls Tab flush on top border */}
@@ -375,21 +337,18 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
         </div>
 
         {/* Main Box Body */}
-        <div className="relative px-3 pt-3 pb-3.5 sm:px-5 sm:pt-4 sm:pb-4 max-h-[68vh] overflow-y-auto sm:overflow-visible ink-scroll">
+        <div className="relative px-3 pt-3 pb-3.5 sm:px-5 sm:pt-4 sm:pb-4 max-h-[68vh] overflow-y-auto sm:overflow-visible [@media(max-height:500px)]:!max-h-[calc(100dvh-44px)] [@media(max-height:500px)]:!overflow-y-auto [@media(max-height:500px)]:!pt-2 [@media(max-height:500px)]:!pb-2 ink-scroll">
           {/* Dialogue Text Block offset right of popping portrait */}
-          <div className="pl-[98px] sm:pl-[156px] min-h-[70px] sm:min-h-[96px] flex flex-col justify-between">
+          <div className="pl-[98px] sm:pl-[156px] min-h-[70px] sm:min-h-[96px] [@media(max-height:500px)]:!pl-[82px] [@media(max-height:500px)]:!min-h-0 flex flex-col justify-between">
             <div>
               <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
                 <p className="text-[11px] sm:text-xs italic text-[#9E9382] truncate">
                   {flavorDisplay}
                 </p>
-                <span className="hidden sm:inline text-[10px] font-mono-tabular text-[#9E9382]/75 truncate max-w-[220px]">
-                  {formatText(encounter.title, gameState)}
-                </span>
               </div>
               <div
                 onClick={advanceTextOrClose}
-                className="text-sm sm:text-base leading-relaxed text-[#EAE2D0] cursor-pointer min-h-[48px]"
+                className="text-sm sm:text-base leading-relaxed text-[#EAE2D0] cursor-pointer min-h-[48px] [@media(max-height:500px)]:!text-[13px] [@media(max-height:500px)]:!leading-snug [@media(max-height:500px)]:!min-h-0"
               >
                 {fullCurrentLine.slice(0, revealedChars)}
                 {!isLineFinished && (
@@ -413,7 +372,7 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
 
           {/* SPECIAL MODE 1: KNOCK CODE (Bác thợ in) */}
           {encounter.specialMode === 'knock_code' && stepId === 'knock' && (
-            <div className="mt-3 pt-3 border-t border-[#EAE2D0]/15 flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-3 pt-3 border-t border-[#EAE2D0]/15 [@media(max-height:500px)]:!mt-2 [@media(max-height:500px)]:!pt-2 flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-[#9E9382]">
                 {knockFeedback || 'Quan sát các dấu vết cũ trên tường ngõ chợ để tự gõ đúng nhịp.'}
               </div>
@@ -456,7 +415,7 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
 
           {/* SPECIAL MODE 2: HEARTBEAT 17/8 RALLY */}
           {encounter.specialMode === 'heartbeat_flag' && (
-            <div className="mt-3 pt-3 border-t border-[#EAE2D0]/15">
+            <div className="mt-3 pt-3 border-t border-[#EAE2D0]/15 [@media(max-height:500px)]:!mt-2 [@media(max-height:500px)]:!pt-2">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                 <div className="text-sm font-semibold text-[#D49B42]">
                   {rallyPhase === 0 && 'Diễn giả chính quyền cũ đang tiến ra bục...'}
@@ -500,7 +459,7 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
 
           {/* SPECIAL MODE 3: HOIST FLAG AT PHỦ KHÂM SAI */}
           {encounter.specialMode === 'hoist_flag' && (
-            <div className="mt-3 pt-3 border-t border-[#EAE2D0]/15">
+            <div className="mt-3 pt-3 border-t border-[#EAE2D0]/15 [@media(max-height:500px)]:!mt-2 [@media(max-height:500px)]:!pt-2">
               <div className="w-full h-3 bg-[#1F1C18] border border-[#EAE2D0]/30 mb-3">
                 <div
                   className="h-full bg-[#B8251E] transition-all duration-150"
@@ -531,8 +490,8 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
           )}
 
           {/* Pending Close Action */}
-          {!encounter.specialMode && pendingClose && isAllLinesFinished && (
-            <div className="mt-3 pt-3 border-t border-[#EAE2D0]/15 flex justify-end">
+          {(!encounter.specialMode || stepId !== 'knock') && pendingClose && isAllLinesFinished && (
+            <div className="mt-3 pt-3 border-t border-[#EAE2D0]/15 [@media(max-height:500px)]:!mt-2 [@media(max-height:500px)]:!pt-2 flex justify-end">
               <button
                 type="button"
                 onClick={() => {
@@ -548,38 +507,15 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
 
           {/* 3-COLUMN HORIZONTAL CHOICE BUTTONS ROW MATCHING USER SKETCH */}
           {(!encounter.specialMode || stepId !== 'knock') && !pendingClose && isAllLinesFinished && currentStep.choices.length > 0 && (
-            <div className="mt-3 pt-3 border-t border-[#EAE2D0]/15">
-              {/* Compact command filter tabs only when multiple categories exist and choices exceed 3 */}
-              {availableTabs.length > 1 && currentStep.choices.length > 3 && (
-                <div className={`grid ${tabGridClass} gap-1.5 mb-2.5`}>
-                  {availableTabs.map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => {
-                        soundEngine.playTabSwitch();
-                        setCommandFilter((prev) => (prev === tab.id ? null : tab.id));
-                      }}
-                      className={`px-2 py-1 text-[11px] font-mono-tabular border transition-colors whitespace-nowrap text-center ${
-                        commandFilter === tab.id
-                          ? 'border-[#D49B42] bg-[#B8251E]/30 text-[#EAE2D0] font-semibold'
-                          : 'border-[#EAE2D0]/20 bg-[#171411] text-[#9E9382] hover:border-[#D49B42]/70 hover:text-[#EAE2D0]'
-                      }`}
-                    >
-                      [{tab.label}]
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {/* Horizontal Row of Rectangular Choice Buttons */}
+            <div className="mt-3 pt-3 border-t border-[#EAE2D0]/15 [@media(max-height:500px)]:!mt-2 [@media(max-height:500px)]:!pt-2">
+              {/* Choices: one row for up to 3, a 2×2 block for 4 — never a lone button on its own row */}
               <div
-                className={`grid gap-2.5 ${
+                className={`grid gap-2 ${
                   visibleChoices.length === 1
                     ? 'grid-cols-1'
-                    : visibleChoices.length === 2
-                    ? 'grid-cols-1 sm:grid-cols-2'
-                    : 'grid-cols-1 sm:grid-cols-3'
+                    : visibleChoices.length === 3
+                    ? 'grid-cols-1 sm:grid-cols-3'
+                    : 'grid-cols-1 sm:grid-cols-2'
                 }`}
               >
                 {visibleChoices.map((choice, idx) => {
@@ -598,7 +534,7 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
                       type="button"
                       disabled={Boolean(lockMsg)}
                       onClick={() => handleSelectChoice(choice)}
-                      className={`text-left px-3 py-2.5 border-2 min-h-[58px] flex flex-col justify-between transition-all duration-150 group ${
+                      className={`text-left px-3 py-2.5 border-2 [@media(max-height:500px)]:!py-1.5 [@media(max-height:500px)]:!px-2 flex flex-col justify-start transition-all duration-150 group ${
                         lockMsg
                           ? 'border-[#EAE2D0]/15 text-[#9E9382]/55 bg-[#151210]/60 cursor-not-allowed'
                           : 'border-[#EAE2D0]/45 bg-[#1B1714] hover:border-[#D49B42] hover:bg-[#B8251E]/24 text-[#EAE2D0] hover:-translate-y-0.5'

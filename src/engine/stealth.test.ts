@@ -11,9 +11,7 @@ import {
   computeProximityStepVolume,
   createNewGameState,
   DETECTION_GRACE_SECONDS,
-  evaluateDoorsHeartbeatInput,
   evaluateGuardDetection,
-  evaluateHeartbeatTap,
   evaluateKnockPattern,
   evaluatePersuasionOutcome,
   getActiveObjectives,
@@ -26,12 +24,12 @@ import {
   getStanceParams,
   getSurfaceStepKind,
   hasLineOfSight,
-  HEARTBEAT_WINDOW_MAX,
-  HEARTBEAT_WINDOW_MIN,
   initAmbientNpcRuntimes,
   initGuardRuntimes,
   isCrowdedRoomId,
   isPlayerInAmbushZone,
+  MAX_ESCAPES,
+  resolveDetection,
   moveWithWallCollision,
   NOISE_ALERT_THRESHOLD,
   roomNeedsNoiseMeter,
@@ -1112,13 +1110,14 @@ test('turnGuardsOnNearbySprint immediately turns guards within radius toward pla
   assert.equal(far.turnedAny, false);
 });
 
-test('evaluateHeartbeatTap distinguishes sweet spot from off-beat taps', () => {
-  const mid = (HEARTBEAT_WINDOW_MIN + HEARTBEAT_WINDOW_MAX) / 2;
-  assert.equal(evaluateHeartbeatTap(mid), 'hit');
-  assert.equal(evaluateHeartbeatTap(HEARTBEAT_WINDOW_MIN), 'hit');
-  assert.equal(evaluateHeartbeatTap(HEARTBEAT_WINDOW_MAX), 'hit');
-  assert.equal(evaluateHeartbeatTap(0.2), 'miss');
-  assert.equal(evaluateHeartbeatTap(0.95), 'miss');
+test('3 escapes are free, the next detection gets the player caught', () => {
+  let used = 0;
+  for (let i = 1; i <= MAX_ESCAPES; i++) {
+    const res = resolveDetection(used);
+    assert.deepEqual(res, { caught: false, escapesUsed: i });
+    used = res.escapesUsed;
+  }
+  assert.equal(resolveDetection(used).caught, true);
 });
 
 test('Ch3 join-column recruit NPCs walk to leader, pick up red flag, and march out carrying flag', () => {
@@ -1137,14 +1136,6 @@ test('Ch3 join-column recruit NPCs walk to leader, pick up red flag, and march o
   }
   assert.equal(sawJoin, true, 'Expected recruits to reach leader and ask to join');
   assert.equal(sawFlagPickup, true, 'Expected recruits to grab a red flag and carry it');
-});
-
-test('DOORS heartbeat evaluator checks left/right side and timing window', () => {
-  assert.equal(evaluateDoorsHeartbeatInput('L', 'L', 0.98), 'hit');
-  assert.equal(evaluateDoorsHeartbeatInput('R', 'R', 1.05), 'hit');
-  assert.equal(evaluateDoorsHeartbeatInput('L', 'R', 1.0), 'miss');
-  assert.equal(evaluateDoorsHeartbeatInput('R', 'L', 1.0), 'miss');
-  assert.equal(evaluateDoorsHeartbeatInput('L', 'L', 0.4), 'miss');
 });
 
 test('live minimap sight radius is smaller at night than daytime and water proximity scales smoothly', () => {

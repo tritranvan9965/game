@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import React, { useEffect, useState } from 'react';
 import { GameStateSnapshot, RoomId } from '../types/game';
 import { soundEngine } from '../audio/soundEngine';
@@ -342,6 +343,8 @@ export const RouteMapModal: React.FC<{
                     x={node.x}
                     y={node.y + 4}
                     textAnchor="middle"
+                    // Tên tiếng Anh dài hơn: ép cho vừa ô
+                    {...(isVisited && tr(node.label).length > 16 ? { textLength: boxW - 10, lengthAdjust: 'spacingAndGlyphs' as const } : {})}
                     fill={!isVisited ? 'rgba(158,147,130,0.32)' : '#EAE2D0'}
                     fontSize="10"
                     fontWeight={isTarget ? '700' : '600'}

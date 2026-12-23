@@ -4426,7 +4426,7 @@ func _process(delta: float) -> void:
 \t\t\t\ttitle_diorama.reset_intro()
 \t\t\t_start_game()
 \t\t\troom_ctrl.start_intro_brighten()
-\t\t\thud.show_toast("9/3/1945 · Gác trọ Phố Hàng Phèn — Gặp Chị Hạnh để nhận truyền đơn.")
+\t\t\thud.show_toast("Cuối tháng 7/1945 · Gác trọ Phố Hàng Phèn — Gặp Chị Hạnh để nhận truyền đơn.")
 \t\treturn
 \tif hud.visible and room_ctrl.visible and (not dialogue.is_open):
 \t\thud.set_prompt(room_ctrl.get_prompt_label())

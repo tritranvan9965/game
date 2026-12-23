@@ -3875,7 +3875,7 @@ const HISTORY_DATA: Dictionary = {
 \t\t"quote": "Khi cả thành phố chìm trong bóng tối, một tờ giấy bản dán đúng chỗ đủ thắp sáng niềm tin cho cả một góc phố.",
 \t\t"timeline": [
 \t\t\t"9/3/1945 — Nhật đảo chính Pháp tại Đông Dương; thiết lập lệnh giới nghiêm khắp Hà Nội.",
-\t\t\t"Tháng 3–7/1945 — Nạn đói Ất Dậu cướp đi sinh mạng của gần 2 triệu đồng bào miền Bắc.",
+\t\t\t"Tháng 3–7/1945 — Nạn đói Ất Dậu cướp đi sinh mạng của khoảng 2 triệu đồng bào từ Quảng Trị trở ra.",
 \t\t\t"Cuối tháng 7/1945 — Các cơ sở Việt Minh nội thành in đá và rải truyền đơn kêu gọi cứu quốc.",
 \t\t],
 \t\t"slides": [

@@ -5,8 +5,8 @@ import { ChapterHistoryModal } from './components/ChapterHistoryModal';
 import { CinematicSequence, CinematicSequenceId } from './components/CinematicSequence';
 import { DeviceSelectionModal } from './components/DeviceSelectionModal';
 import { EncounterBox } from './components/EncounterBox';
-import { HeartbeatOverlay, HeartbeatOverlayState } from './components/HeartbeatOverlay';
 import { HudOverlay } from './components/HudOverlay';
+import { RotatePrompt, PORTRAIT_TOUCH, enterLandscape } from './components/RotatePrompt';
 import {
   ArchiveModal,
   CreditsModal,
@@ -22,12 +22,15 @@ import { RouteMapModal } from './components/RouteMapModal';
 import { TitleScreen } from './components/TitleScreen';
 import { getChapterHistory } from './data/chapterHistory';
 import { ROOMS } from './data/chapters';
+import { setLang, tr } from './i18n';
 import { ENCOUNTERS } from './data/encounters';
 import {
   createNewGameState,
   DEFAULT_SETTINGS,
   getActiveObjectives,
   getRoomAmbienceProfile,
+  MAX_ESCAPES,
+  resolveDetection,
   skipMapState,
 } from './engine/stealth';
 import {
@@ -43,7 +46,6 @@ import {
   SaveSlotRecord,
   SettingsState,
 } from './types/game';
-import type { HeartbeatSide } from './engine/stealth';
 
 const STORAGE_SETTINGS_KEY = 'nldt_settings_v1';
 const STORAGE_SAVES_KEY = 'nldt_saves_v1';
@@ -117,6 +119,12 @@ export default function App() {
     new URLSearchParams(window.location.search).get('autostart') === '1';
 
   const [settings, setSettings] = useState<SettingsState>(() => loadSettings());
+  // Đặt trước khi các phần tử con được dựng để cả cây dùng cùng một ngôn ngữ
+  setLang(settings.language);
+  useEffect(() => {
+    document.documentElement.lang = settings.language;
+    document.title = tr('Ngọn Lửa Dưới Tro Tàn — Hà Nội 1945');
+  }, [settings.language]);
   const [saveSlots, setSaveSlots] = useState<SaveSlotRecord[]>(() => loadSaveSlots());
   const [globalArchive, setGlobalArchive] = useState(() => loadGlobalArchive());
 
@@ -148,7 +156,6 @@ export default function App() {
   const [defeatReason, setDefeatReason] = useState<DefeatReason | null>(null);
 
   const [holdingBreath, setHoldingBreath] = useState(false);
-  const [silentHide, setSilentHide] = useState(false);
   const [detectionProgress, setDetectionProgress] = useState(0);
   const [breathStamina, setBreathStamina] = useState(1);
   const [noiseLevel, setNoiseLevel] = useState(0);
@@ -183,20 +190,6 @@ export default function App() {
   >('none');
   const [sceneFadeKey, setSceneFadeKey] = useState(0);
   const [sceneFadeVisible, setSceneFadeVisible] = useState(false);
-  const [heartbeatTapNonce, setHeartbeatTapNonce] = useState(0);
-  const [heartbeatInputNonce, setHeartbeatInputNonce] = useState<{
-    side: HeartbeatSide;
-    seq: number;
-  } | null>(null);
-  const [heartbeatState, setHeartbeatState] = useState<HeartbeatOverlayState>({
-    active: false,
-    phase: 0,
-    hits: 0,
-    beats: [],
-    spotterLabel: 'Lính tuần',
-    feedback: 'none',
-    timeLeftRatio: 1,
-  });
 
   const livePlayerPosRef = useRef<Point>({ ...gameState.playerPos });
   const minimapCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -231,6 +224,17 @@ export default function App() {
         ? 'gameover'
         : 'playing';
     document.body.dataset.state = mapped;
+  }, [screenState]);
+
+  // Phone turned upright mid-game: pause so guards cannot catch the player behind the rotate prompt
+  useEffect(() => {
+    const mq = window.matchMedia(PORTRAIT_TOUCH);
+    const pauseIfUpright = () => {
+      if (mq.matches) setScreenState((prev) => (prev === 'playing' ? 'paused' : prev));
+    };
+    pauseIfUpright();
+    mq.addEventListener('change', pauseIfUpright);
+    return () => mq.removeEventListener('change', pauseIfUpright);
   }, [screenState]);
 
   // Sync settings to sound engine & localStorage
@@ -301,7 +305,7 @@ export default function App() {
     const rm = ROOMS[snapshot.roomId];
     const cleanSnap: GameStateSnapshot = {
       ...snapshot,
-      caughtCount: Math.min(2, Math.max(0, snapshot.caughtCount ?? 0)),
+      caughtCount: Math.min(MAX_ESCAPES, Math.max(0, snapshot.caughtCount ?? 0)),
       lastSaveLabel: `${rm.title} (${rm.dateLabel})`,
       updatedAt: Date.now(),
     };
@@ -396,7 +400,7 @@ export default function App() {
     }, 3500);
     const t3 = window.setTimeout(() => {
       setIntroPhase('none');
-      showToast('9/3/1945 · Gác trọ Phố Hàng Phèn — Gặp Chị Hạnh để nhận truyền đơn.', 4500);
+      showToast('Cuối tháng 7/1945 · Gác trọ Phố Hàng Phèn — Gặp Chị Hạnh để nhận truyền đơn.', 4500);
     }, 4900);
     introTimersRef.current = [t1, t2, t3];
   }, [draftName, draftGender, introPhase, isAutostart, showToast]);
@@ -423,21 +427,6 @@ export default function App() {
     });
     setScreenState('gameover');
   }, []);
-
-  const handleHeartbeatFailRestart = useCallback(
-    (guardLabel: string) => {
-      handleTriggerDefeat({
-        title: `Không kịp giữ nhịp tim trước ${guardLabel}`,
-        detail:
-          'Ánh đèn pin đã khóa chặt và tiếng tim đập dồn dập làm lộ vị trí. Theo quy luật khắc nghiệt, lần bị phát hiện này buộc bạn phải thực hiện lại hành trình từ đầu.',
-        historicalNote:
-          'Mùa hè năm 1945, lực lượng Kempeitai và mật thám siết chặt kiểm soát Hà Nội; chỉ một khoảnh khắc mất bình tĩnh có thể khiến cả mắt xích liên lạc bị lộ.',
-        hint: 'Trong màn nhịp tim, ấn Q / Chuột trái khi nửa trái tim bên trái chạm tâm, và E / Chuột phải khi nửa trái tim bên phải chạm tâm.',
-        restartFromBeginning: true,
-      });
-    },
-    [handleTriggerDefeat]
-  );
 
   const handleRetryCheckpoint = useCallback(() => {
     if (defeatReason?.restartFromBeginning) {
@@ -506,11 +495,11 @@ export default function App() {
 
   const handleGuardCaught = useCallback(
     (guardLabel: string) => {
-      const nextCaught = gameState.caughtCount + 1;
-      if (nextCaught >= 3) {
+      const { caught, escapesUsed } = resolveDetection(gameState.caughtCount);
+      if (caught) {
         handleTriggerDefeat({
-          title: 'Bị lính tuần bắt giữ đủ 3 lần',
-          detail: `Ánh đèn pin của ${guardLabel} đã khóa chặt bóng dáng bạn. Sau ba lần lộ bóng liên tiếp, cơ sở phải tạm rút để bảo toàn lực lượng.`,
+          title: 'Hết lượt thoát — bị lính tuần bắt giữ',
+          detail: `Ánh đèn pin của ${guardLabel} đã khóa chặt bóng dáng bạn. Bạn đã dùng hết 3 lượt thoát, cơ sở phải tạm rút để bảo toàn lực lượng.`,
           historicalNote:
             'Hoạt động bí mật đêm tháng 7/1945 đòi hỏi sự kiên nhẫn tuyệt đối: đứng nín thở bất động trong bóng tối khi đèn pin quét qua.',
           hint: 'Hãy nấp vào các vùng tối hoặc sau chum nước và giữ phím Space (Nín thở) khi lính tuần quét đèn qua.',
@@ -522,12 +511,12 @@ export default function App() {
       const safeSpawn = ROOMS[gameState.roomId].defaultSpawn;
       setGameState((prev) => ({
         ...prev,
-        caughtCount: nextCaught,
+        caughtCount: escapesUsed,
         playerPos: { ...safeSpawn },
       }));
       setTeleportNonce((n) => n + 1);
       showToast(
-        `Suýt lộ trước ${guardLabel}! (${nextCaught}/3 lần). Hãy giữ Ctrl để đi rón rén, nấp bóng tối và giữ Space để nín thở!`,
+        `Thoát khỏi ${guardLabel}! Còn ${MAX_ESCAPES - escapesUsed}/${MAX_ESCAPES} lượt thoát. Giữ Ctrl để rón rén, nấp bóng tối và giữ Space để nín thở.`,
         4200
       );
     },
@@ -827,15 +816,6 @@ export default function App() {
             nextFlags.printerUnlockedCh1 = true;
             nextDocs = Array.from(new Set([...nextDocs, 'doc_08']));
             soundEngine.playStampSuccess();
-            showToast(
-              'Bác thợ in gật đầu: "Phát xít sắp quỳ gối rồi! Cửa Về cơ sở sang Chương 2 đã mở!"',
-              5000
-            );
-          } else {
-            showToast(
-              `Bác thợ in lắc đầu: "Mới dán ${prev.flags.postedWalls.length}/5 chỗ. Quay lại Phố cũ dán đủ 5 chỗ rồi hãy về báo cáo!"`,
-              4500
-            );
           }
         }
 
@@ -929,7 +909,17 @@ export default function App() {
       soundEngine.playStampSuccess();
       setActiveCinematic('declaration_2_9');
     }
-  }, [activeEncounterId]);
+    // Report accepted: go straight on to the chapter 1 recap and chapter 2
+    if (
+      closingId === 'enc_ch1_printer' &&
+      gameState.flags.printerUnlockedCh1 &&
+      gameState.roomId === 'ch1_ngo_cho' &&
+      !gameState.freeRoamMode
+    ) {
+      const exit = ROOMS.ch1_ngo_cho.props.find((p) => p.id === 'ngo_exit_ch2');
+      if (exit) handleInteract({ type: 'prop', id: exit.id, label: exit.label, prop: exit });
+    }
+  }, [activeEncounterId, gameState, handleInteract]);
 
   const handleSpecialSuccess = useCallback(
     (mode: 'knock_code' | 'heartbeat_flag' | 'hoist_flag') => {
@@ -990,7 +980,7 @@ export default function App() {
     if (!found) return;
     const normalized: GameStateSnapshot = {
       ...found,
-      caughtCount: Math.min(2, Math.max(0, found.caughtCount ?? 0)),
+      caughtCount: Math.min(MAX_ESCAPES, Math.max(0, found.caughtCount ?? 0)),
       visitedRooms: found.visitedRooms?.length ? found.visitedRooms : [found.roomId],
     };
     setGameState(normalized);
@@ -1075,8 +1065,6 @@ export default function App() {
         touchBreathHeld={touchBreathHeld}
         teleportNonce={teleportNonce}
         noiseAlertNonce={noiseAlertNonce}
-        heartbeatTapNonce={heartbeatTapNonce}
-        heartbeatInputNonce={heartbeatInputNonce}
         introPhase={introPhase}
         livePosRef={livePlayerPosRef}
         minimapCanvasRef={minimapCanvasRef}
@@ -1090,12 +1078,9 @@ export default function App() {
           setHoldingBreath(holding);
           setBreathStamina(stamina);
         }}
-        onSilentHideChange={setSilentHide}
         onDetectionChange={setDetectionProgress}
         onNoiseChange={setNoiseLevel}
         onStanceChange={setMoveStance}
-        onHeartbeatStateChange={setHeartbeatState}
-        onHeartbeatFailRestart={handleHeartbeatFailRestart}
       />
 
       {/* Crisp matching scene fade overlay on room transitions (auto-unmounts after 620ms) */}
@@ -1154,6 +1139,7 @@ export default function App() {
         onSelect={(choice) => {
           setSettings((prev) => ({ ...prev, touchControlsEnabled: choice === 'mobile' }));
           setDeviceModalOpen(false);
+          if (choice === 'mobile') void enterLandscape();
           showToast(
             choice === 'mobile'
               ? 'Đã bật chế độ Cảm ứng kèm cần điều khiển ảo (Joystick).'
@@ -1163,16 +1149,6 @@ export default function App() {
         }}
         onClose={screenState === 'title' ? () => setDeviceModalOpen(false) : undefined}
       />
-
-      {/* Interactive DOORS-style Heartbeat Rhythm Minigame Overlay */}
-      {screenState === 'playing' && heartbeatState.active && !activeEncounter && (
-        <HeartbeatOverlay
-          state={heartbeatState}
-          onInputSide={(side) =>
-            setHeartbeatInputNonce((prev) => ({ side, seq: (prev?.seq ?? 0) + 1 }))
-          }
-        />
-      )}
 
       {/* Prologue (9/3/1945 & Controls) */}
       {screenState === 'prologue' && (
@@ -1202,7 +1178,6 @@ export default function App() {
           nearbyTarget={nearbyTarget}
           ambientToast={null}
           holdingBreath={holdingBreath}
-          silentHide={silentHide}
           breathStamina={breathStamina}
           noiseLevel={noiseLevel}
           detectionProgress={detectionProgress}
@@ -1279,6 +1254,7 @@ export default function App() {
         <ArchiveModal
           unlockedDocs={screenState === 'title' ? globalArchive.docs : gameState.unlockedDocs}
           foundSecrets={screenState === 'title' ? globalArchive.secrets : gameState.foundSecrets}
+          totalDefeats={screenState === 'title' ? globalArchive.totalDefeats : gameState.totalDefeats}
           onClose={() => setActiveModal('none')}
         />
       )}
@@ -1379,6 +1355,7 @@ export default function App() {
           }}
         />
       )}
+      <RotatePrompt />
     </main>
   );
 }
