@@ -1181,6 +1181,7 @@ export default function App() {
           Boolean(activeHistory) ||
           newsOpen
         }
+        dialogueOpen={screenState === 'playing' && Boolean(activeEncounter)}
         joystickVec={joystickVec}
         teleportNonce={teleportNonce}
         noiseAlertNonce={noiseAlertNonce}

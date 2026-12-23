@@ -67,6 +67,8 @@ interface CanvasStageProps {
   gameState: GameStateSnapshot;
   settings: SettingsState;
   encounterOpen: boolean;
+  /** Đang thoại: cảnh vẫn lộ ra sau khung nên phải vẽ đủ khung hình */
+  dialogueOpen: boolean;
   joystickVec: Point;
   teleportNonce: number;
   noiseAlertNonce?: number;
@@ -92,6 +94,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   gameState,
   settings,
   encounterOpen,
+  dialogueOpen,
   joystickVec,
   teleportNonce,
   noiseAlertNonce = 0,
@@ -143,6 +146,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   stateRef.current = gameState;
   settingsRef.current = settings;
   encounterOpenRef.current = encounterOpen;
+  const dialogueOpenRef = useRef(dialogueOpen);
+  dialogueOpenRef.current = dialogueOpen;
   joystickRef.current = joystickVec;
 
   const introPhaseRef = useRef(introPhase);
@@ -2215,23 +2220,24 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     };
 
     const tick = (now: number) => {
-      const rawDt = (now - lastTime) / 1000;
-      lastTime = now;
-      const dt = Math.min(rawDt, 0.05);
       const timeSec = now / 1000;
 
       const w = window.innerWidth;
       const h = window.innerHeight;
 
+      // Chỉ giảm nhịp vẽ khi cảnh bị che (tạm dừng, bảng phủ màn hình); lúc thoại vẫn vẽ đủ
       const isPausedOrModal =
         screenRef.current !== 'playing' && screenRef.current !== 'title' ||
-        encounterOpenRef.current;
+        (encounterOpenRef.current && !dialogueOpenRef.current);
 
       if (isPausedOrModal && now - lastStaticDraw < 80) {
         rafId = window.requestAnimationFrame(tick);
         return;
       }
       lastStaticDraw = now;
+      // dt tính từ lần vẽ trước để hiệu ứng không chạy chậm khi giảm nhịp
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
 
       if (screenRef.current === 'title') {
         drawTitleDiorama(w, h, timeSec);
