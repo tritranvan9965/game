@@ -1,3 +1,4 @@
+import { drawGround, drawRostrum, drawWall } from '../engine/mapArt';
 import { ENCOUNTERS } from '../data/encounters';
 import { burst, drawFigure, drawStarFlag, drawTank, gait, Particle, stepParticles, TANK_RETREAT_DISTANCE, TANK_RETREAT_SECONDS } from '../engine/figures';
 import { drawSprite, spriteForGuard, spriteForProp } from '../engine/sprites';
@@ -730,27 +731,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           ctx.fillRect(lx + sway - 4, 130, 8, 5);
         }
       } else if (rm.decorHint === 'ba_dinh') {
-        // Towering Lễ đài north center
-        ctx.fillStyle = '#4A3A28';
-        ctx.fillRect(860, 56, 584, 140);
-        ctx.strokeStyle = '#D49B42';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(860, 56, 584, 140);
-        ctx.fillStyle = '#B8251E';
-        ctx.fillRect(1110, 84, 84, 54);
-        ctx.fillStyle = '#E8C547';
-        ctx.beginPath();
-        ctx.arc(1152, 111, 10, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(234, 226, 208, 0.16)';
-        for (let row = 0; row < 4; row++) {
-          for (let col = 0; col < 7; col++) {
-            ctx.beginPath();
-            ctx.arc(430 + col * 24, 370 + row * 26, 6, 0, Math.PI * 2);
-            ctx.arc(1690 + col * 24, 370 + row * 26, 6, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
+        drawRostrum(ctx);
+        drawStarFlag(ctx, 1152, 96, 96, 62, timeSec * 4);
         // Pulsing beacon on final target position (Vị trí hàng ngũ)
         const pulseR = 62 + Math.sin(timeSec * 3.5) * 8;
         ctx.strokeStyle = 'rgba(232, 197, 71, 0.72)';
@@ -1221,31 +1203,13 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
 
       ctx.fillStyle = bgColors[rm.lightingMode];
       ctx.fillRect(0, 0, rm.width, rm.height);
+      drawGround(ctx, rm);
       fillTile(ctx, `floor_${rm.lightingMode}`, 0, 0, rm.width, rm.height);
-
-      ctx.strokeStyle = rm.isNight ? 'rgba(234,226,208,0.06)' : 'rgba(255,246,220,0.14)';
-      ctx.lineWidth = 1;
-      for (let gx = 40; gx < rm.width; gx += 48) {
-        ctx.beginPath();
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, rm.height);
-        ctx.stroke();
-      }
-      for (let gy = 40; gy < rm.height; gy += 48) {
-        ctx.beginPath();
-        ctx.moveTo(0, gy);
-        ctx.lineTo(rm.width, gy);
-        ctx.stroke();
-      }
 
       for (const wall of rm.walls) {
         if (rm.decorHint === 'bao_an_binh' && isTankWall(wall)) continue;
         if (fillTile(ctx, rm.isNight ? 'wall_night' : 'wall_day', wall.x, wall.y, wall.w, wall.h)) continue;
-        ctx.fillStyle = rm.isNight ? '#24201B' : '#574A3A';
-        ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
-        ctx.strokeStyle = rm.isNight ? '#6A5F52' : '#A89476';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(wall.x, wall.y, wall.w, wall.h);
+        drawWall(ctx, wall.x, wall.y, wall.w, wall.h, rm.isNight);
       }
 
       drawRoomScenery(ctx, rm.scenery, rm.isNight, timeSec);

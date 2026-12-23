@@ -1,3 +1,4 @@
+import { drawHouse, drawLamp, drawTree } from './mapArt';
 import { drawFigure, drawStarFlag, gait } from './figures';
 import { drawSprite, spriteForAmbient } from './sprites';
 import { drawCharacter, drawScenery } from './texturePack';
@@ -52,44 +53,7 @@ export function drawRoomScenery(
     const cy = item.y + item.h / 2;
 
     if (item.kind === 'house') {
-      ctx.fillStyle = isNight ? '#2E231D' : '#4C3629';
-      ctx.fillRect(item.x + 4, item.y + 4, item.w - 8, item.h - 14);
-
-      ctx.strokeStyle = isNight ? 'rgba(130, 98, 76, 0.25)' : 'rgba(170, 118, 86, 0.32)';
-      ctx.lineWidth = 1;
-      for (let ry = item.y + 12; ry < item.y + item.h - 16; ry += 10) {
-        ctx.beginPath();
-        ctx.moveTo(item.x + 6, ry);
-        ctx.lineTo(item.x + item.w - 6, ry);
-        ctx.stroke();
-      }
-      ctx.strokeStyle = isNight ? '#5C4B3E' : '#96775C';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(item.x + 12, item.y + item.h * 0.42);
-      ctx.lineTo(item.x + item.w - 12, item.y + item.h * 0.42);
-      ctx.stroke();
-
-      const winY = item.y + item.h - 14;
-      const winCount = item.w >= 180 ? 3 : 2;
-      const stepX = item.w / (winCount + 1);
-      for (let i = 1; i <= winCount; i++) {
-        const wx = item.x + stepX * i - 7;
-        const isDoor = i === Math.ceil(winCount / 2);
-        if (isDoor) {
-          ctx.fillStyle = '#3B281B';
-          ctx.fillRect(wx - 2, winY - 2, 18, 16);
-          ctx.strokeStyle = '#7D634A';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(wx - 2, winY - 2, 18, 16);
-        } else {
-          ctx.fillStyle = item.lit ? (isNight ? 'rgba(212, 155, 66, 0.52)' : 'rgba(232, 197, 71, 0.45)') : '#171310';
-          ctx.fillRect(wx, winY, 14, 9);
-          ctx.strokeStyle = '#6E5A46';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(wx, winY, 14, 9);
-        }
-      }
+      drawHouse(ctx, item, isNight);
     } else if (item.kind === 'stall') {
       ctx.fillStyle = '#4B3A2A';
       ctx.fillRect(item.x + 4, item.y + 4, item.w - 8, item.h - 8);
@@ -137,24 +101,7 @@ export function drawRoomScenery(
       ctx.arc(cx + 12, cy + 5, 3, 0, Math.PI * 2);
       ctx.stroke();
     } else if (item.kind === 'tree') {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-      ctx.beginPath();
-      ctx.ellipse(cx + 4, cy + 8, item.w * 0.45, item.h * 0.35, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = isNight ? '#1E2C1B' : '#314D2A';
-      ctx.beginPath();
-      ctx.arc(cx, cy, item.w * 0.44, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = isNight ? '#2B3E26' : '#456B3A';
-      ctx.beginPath();
-      ctx.arc(cx - 4, cy - 4, item.w * 0.28, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = isNight ? '#3D5237' : '#658F56';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(cx, cy, item.w * 0.44, 0, Math.PI * 2);
-      ctx.stroke();
+      drawTree(ctx, item, isNight);
     } else if (item.kind === 'pole') {
       ctx.fillStyle = '#524436';
       ctx.beginPath();
@@ -167,24 +114,7 @@ export function drawRoomScenery(
       ctx.lineTo(cx + 9, cy);
       ctx.stroke();
     } else if (item.kind === 'lamp') {
-      if (item.lit) {
-        const flicker = 0.9 + Math.sin(timeSec * 6 + item.x) * 0.1;
-        const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 54 * flicker);
-        glow.addColorStop(0, 'rgba(232, 175, 72, 0.34)');
-        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 58, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.fillStyle = '#2B251F';
-      ctx.beginPath();
-      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = item.lit ? '#E8C547' : '#554E45';
-      ctx.beginPath();
-      ctx.arc(cx, cy, 2.5, 0, Math.PI * 2);
-      ctx.fill();
+      drawLamp(ctx, cx, cy, Boolean(item.lit), timeSec);
     } else if (item.kind === 'rickshaw') {
       ctx.fillStyle = '#3B2F23';
       ctx.fillRect(item.x + 10, item.y + 4, item.w - 14, item.h - 8);
@@ -213,20 +143,17 @@ export function drawRoomScenery(
         ctx.fillText(item.label, cx, cy + 3);
       }
     } else if (item.kind === 'crowd_cluster') {
-      const cols = Math.max(3, Math.floor(item.w / 22));
-      const rows = Math.max(2, Math.floor(item.h / 20));
+      const cols = Math.max(3, Math.floor(item.w / 26));
+      const rows = Math.max(2, Math.floor(item.h / 24));
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          const px = item.x + 12 + c * 22 + ((r % 2) * 8);
-          const py = item.y + 10 + r * 18;
+          const px = item.x + 14 + c * 26 + (r % 2) * 10;
+          const py = item.y + 14 + r * 22;
           ctx.fillStyle = 'rgba(0,0,0,0.3)';
           ctx.beginPath();
-          ctx.ellipse(px, py + 7, 6, 3, 0, 0, Math.PI * 2);
+          ctx.ellipse(px, py + 14, 9, 3.5, 0, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = (c + r) % 3 === 0 ? '#B8251E' : '#9E9382';
-          ctx.beginPath();
-          ctx.arc(px, py, 5.5, 0, Math.PI * 2);
-          ctx.fill();
+          drawSprite(ctx, `dan_${((r * 3 + c * 7) % 5) + 1}`, px, py, { t: timeSec, seed: r * 1.7 + c });
         }
       }
     } else if (item.kind === 'river') {
