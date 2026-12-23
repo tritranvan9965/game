@@ -299,6 +299,7 @@
   animation: sceneFadeIn 0.55s ease-out forwards;
 }
 
+/* Miệng mấp máy vẫn chạy khi máy tắt hiệu ứng: cử động nhỏ, cho biết ai đang nói */
 @media (prefers-reduced-motion: reduce) {
   .animate-lamp,
   .animate-dialogue-enter,
@@ -309,7 +310,6 @@
   .animate-portrait-tears,
   .animate-portrait-speaking,
   .animate-portrait-enter,
-  .animate-mouth-talk,
   .animate-tear-drop,
   .animate-eye-blink,
   .animate-ash-float,

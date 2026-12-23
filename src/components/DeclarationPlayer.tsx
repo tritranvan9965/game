@@ -8,9 +8,9 @@ const AUDIO_PAGE = COMMONS + 'Ho_Chi_Minh_reading_the_Proclamation_of_Independen
 
 // There is no film with sound of the reading: real photographs of 2/9 play over the recording.
 const PHOTOS = [
-  { src: '/assets/history/tuyen_ngon_badinh.jpg', caption: 'Lễ đài tại Quảng trường Ba Đình ngày 2/9/1945.', page: COMMONS + 'Ba_Dinh_Square_September_2nd,_1945.jpg' },
-  { src: '/assets/history/tuyen_ngon_quannhac.jpg', caption: 'Đoàn quân nhạc trong ngày Tuyên ngôn Độc lập.', page: COMMONS + 'Hanoi_TN%C4%90L_1945,_3.jpg' },
-  { src: '/assets/history/history_ch3_badinh.jpg', caption: 'Các hàng ngũ trước lễ đài ngày 2/9/1945.', page: COMMONS + 'To%C3%A0n_c%E1%BA%A3nh_l%E1%BB%85_%C4%91%C3%A0i_t%E1%BA%A1i_Qu%E1%BA%A3ng_tr%C6%B0%E1%BB%9Dng_Ba_%C4%90%C3%ACnh_-_H%C3%A0_N%E1%BB%99i,_ng%C3%A0y_02-09-1945.jpg' },
+  { src: '/assets/history/tuyen_ngon_badinh.webp', caption: 'Lễ đài tại Quảng trường Ba Đình ngày 2/9/1945.', page: COMMONS + 'Ba_Dinh_Square_September_2nd,_1945.jpg' },
+  { src: '/assets/history/tuyen_ngon_quannhac.webp', caption: 'Đoàn quân nhạc trong ngày Tuyên ngôn Độc lập.', page: COMMONS + 'Hanoi_TN%C4%90L_1945,_3.jpg' },
+  { src: '/assets/history/history_ch3_badinh.webp', caption: 'Các hàng ngũ trước lễ đài ngày 2/9/1945.', page: COMMONS + 'To%C3%A0n_c%E1%BA%A3nh_l%E1%BB%85_%C4%91%C3%A0i_t%E1%BA%A1i_Qu%E1%BA%A3ng_tr%C6%B0%E1%BB%9Dng_Ba_%C4%90%C3%ACnh_-_H%C3%A0_N%E1%BB%99i,_ng%C3%A0y_02-09-1945.jpg' },
 ];
 const SECONDS_PER_PHOTO = 12;
 

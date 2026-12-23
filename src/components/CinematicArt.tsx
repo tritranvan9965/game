@@ -15,7 +15,7 @@ export const Art: React.FC<{ name: string; move?: 'in' | 'out' | 'left'; childre
 }) => (
   <>
     <g className={`cine-pan-${move}`}>
-      <image href={`/assets/history/art_${name}.jpg`} width="1280" height="720" preserveAspectRatio="xMidYMid slice" />
+      <image href={`/assets/history/art_${name}.webp`} width="1280" height="720" preserveAspectRatio="xMidYMid slice" />
     </g>
     {children}
     <text x="1262" y="24" textAnchor="end" fontSize="15" fill="#F4EEDD" opacity="0.75" stroke="#0B0A09" strokeWidth="3" paintOrder="stroke">

@@ -13,7 +13,7 @@ export const CHAPTER_HISTORY_ENTRIES: Record<ChapterId, ChapterHistoryEntry> = {
     ],
     slides: [
       {
-        imagePath: '/assets/history/history_ch1_rice.jpg',
+        imagePath: '/assets/history/history_ch1_rice.webp',
         photo: {
           caption: 'Phá kho thóc trong nạn đói năm 1945.',
           credit: 'Ảnh: Võ An Ninh · Phạm vi công cộng · Wikimedia Commons',
@@ -27,7 +27,7 @@ export const CHAPTER_HISTORY_ENTRIES: Record<ChapterId, ChapterHistoryEntry> = {
         ],
       },
       {
-        imagePath: '/assets/history/history_ch1_press.jpg',
+        imagePath: '/assets/history/history_ch1_press.webp',
         photo: {
           caption: 'Truyền đơn binh vận của Đội Việt Nam Tuyên truyền Giải phóng quân, 1944–1945 (hiện vật, không phải ảnh hiệu in).',
           credit: 'Ảnh: Bảo tàng Lịch sử Quốc gia · Phạm vi công cộng · Wikimedia Commons',
@@ -55,7 +55,7 @@ export const CHAPTER_HISTORY_ENTRIES: Record<ChapterId, ChapterHistoryEntry> = {
     ],
     slides: [
       {
-        imagePath: '/assets/history/history_ch2_mobilize.png',
+        imagePath: '/assets/history/history_ch2_mobilize.webp',
         photo: {
           caption: 'Tuần hành đòi độc lập ở Hà Nội, tháng 8/1945 (không rõ ngày, không nhất thiết là ngày 16/8).',
           credit: 'Ảnh: OSS, Lục quân Hoa Kỳ · Phạm vi công cộng · Wikimedia Commons',
@@ -69,7 +69,7 @@ export const CHAPTER_HISTORY_ENTRIES: Record<ChapterId, ChapterHistoryEntry> = {
         ],
       },
       {
-        imagePath: '/assets/history/history_ch2_rally.jpg',
+        imagePath: '/assets/history/history_ch2_rally.webp',
         photo: {
           caption: 'Cuộc meeting tại Nhà hát Lớn Hà Nội ngày 17/8/1945.',
           credit: 'Ảnh: Mặt trận Việt Minh / VARCHIV · Phạm vi công cộng · Wikimedia Commons',
@@ -97,7 +97,7 @@ export const CHAPTER_HISTORY_ENTRIES: Record<ChapterId, ChapterHistoryEntry> = {
     ],
     slides: [
       {
-        imagePath: '/assets/history/history_ch3_palace.jpg',
+        imagePath: '/assets/history/history_ch3_palace.webp',
         photo: {
           caption: 'Quần chúng vượt rào vào Bắc Bộ phủ ngày 19/8/1945.',
           credit: 'Ảnh: Vũ Năng An · Phạm vi công cộng · Wikimedia Commons',
@@ -111,7 +111,7 @@ export const CHAPTER_HISTORY_ENTRIES: Record<ChapterId, ChapterHistoryEntry> = {
         ],
       },
       {
-        imagePath: '/assets/history/history_ch3_badinh.jpg',
+        imagePath: '/assets/history/history_ch3_badinh.webp',
         photo: {
           caption: 'Lễ đài tại Quảng trường Ba Đình ngày 2/9/1945.',
           credit: 'Ảnh: Trung tâm Lưu trữ Quốc gia III · Phạm vi công cộng · Wikimedia Commons',
