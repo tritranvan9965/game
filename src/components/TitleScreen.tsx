@@ -47,20 +47,26 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenAccount,
   onLeaveStreet,
 }) => {
+  // Ô tên và giới tính chỉ hiện sau khi bấm Bắt Đầu Mới
+  const [choosing, setChoosing] = useState(false);
+  const begin = () => (choosing ? onNewGame() : setChoosing(true));
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (disabledHotkeys || introPhase !== 'none') return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.key === 'Enter' || e.key === ' ') {
+      if (e.key === 'Escape') setChoosing(false);
+      // Đang đứng trên một nút thì để nút tự xử lý
+      if ((e.key === 'Enter' || e.key === ' ') && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         soundEngine.unlock();
         soundEngine.playPaperRustle();
-        onNewGame();
+        begin();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onNewGame, disabledHotkeys, introPhase]);
+  }, [onNewGame, choosing, disabledHotkeys, introPhase]);
 
   const hoverCue = () => {
     soundEngine.unlock();
@@ -91,11 +97,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </div>
 
         <div>
-        {/* Protagonist name & gender */}
-        <div className="flex items-stretch gap-2 mb-3">
+        {choosing ? (
+          <div className="flex flex-col gap-2">
+            <h2 className="font-display font-bold text-xl text-[#EAE2D0]">Nhân vật của bạn</h2>
+            <p className="text-xs text-[#9E9382] mb-1">Đặt tên cho nhân vật trong truyện (không phải tên đăng nhập).</p>
+        <div className="flex items-stretch gap-2 mb-1">
           <input
             id="hero-name"
             type="text"
+            onKeyDown={(e) => e.key === 'Enter' && onNewGame()}
             aria-label="Tên nhân vật"
             maxLength={18}
             value={playerName}
@@ -123,99 +133,75 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             ))}
           </div>
         </div>
-
-        <nav aria-label="Menu chính" className="flex flex-col gap-2">
-          <button
-            type="button"
-            data-start="true"
-            onMouseEnter={hoverCue}
-            onClick={(e) => {
-              e.currentTarget.blur();
-              soundEngine.unlock();
-              soundEngine.playPaperRustle();
-              onNewGame();
-            }}
-            className="w-full px-4 py-3 bg-[#B8251E] hover:bg-[#D6342A] text-lg font-display font-bold tracking-wide text-[#EAE2D0] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D49B42]"
-          >
-            Bắt Đầu Mới
-          </button>
-          <button
-            type="button"
-            disabled={!hasAnySave}
-            onMouseEnter={hoverCue}
-            onClick={() => {
-              soundEngine.unlock();
-              soundEngine.playUiClick();
-              onOpenContinue();
-            }}
-            className="w-full px-4 py-2.5 border border-[#EAE2D0]/35 text-base text-[#EAE2D0] hover:border-[#D49B42] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:border-[#EAE2D0]/35 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
-          >
-            Tiếp Tục
-          </button>
-
-          <div className="grid grid-cols-2 gap-x-4 pt-2">
             <button
               type="button"
-              onMouseEnter={hoverCue}
-              onClick={() => {
+              data-start="true"
+              onClick={(e) => {
+                e.currentTarget.blur();
                 soundEngine.unlock();
-                soundEngine.playUiClick();
-                onOpenAccount();
+                soundEngine.playPaperRustle();
+                onNewGame();
               }}
-              className="col-span-2 py-1.5 text-left text-sm text-[#D49B42] hover:underline underline-offset-4 decoration-[#B8251E] decoration-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
+              className="w-full px-4 py-3 bg-[#B8251E] hover:bg-[#D6342A] text-lg font-display font-bold tracking-wide text-[#EAE2D0] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D49B42]"
             >
-              {accountName ? `Tài Khoản: ${accountName}` : 'Đăng Nhập / Đăng Ký'}
+              Vào Game
             </button>
-            <button
-              type="button"
-              onMouseEnter={hoverCue}
-              onClick={() => {
-                soundEngine.unlock();
-                soundEngine.playUiClick();
-                onOpenArchive();
-              }}
-              className="py-1.5 text-left text-sm text-[#EAE2D0]/80 hover:text-[#EAE2D0] hover:underline underline-offset-4 decoration-[#B8251E] decoration-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
-            >
-              Hồi Ức Đã Qua
-            </button>
-            <button
-              type="button"
-              onMouseEnter={hoverCue}
-              onClick={() => {
-                soundEngine.unlock();
-                soundEngine.playUiClick();
-                onOpenSettings();
-              }}
-              className="py-1.5 text-left text-sm text-[#EAE2D0]/80 hover:text-[#EAE2D0] hover:underline underline-offset-4 decoration-[#B8251E] decoration-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
-            >
-              Thiết Lập
-            </button>
-            <button
-              type="button"
-              onMouseEnter={hoverCue}
-              onClick={() => {
-                soundEngine.unlock();
-                soundEngine.playUiClick();
-                onOpenCredits();
-              }}
-              className="py-1.5 text-left text-sm text-[#EAE2D0]/80 hover:text-[#EAE2D0] hover:underline underline-offset-4 decoration-[#B8251E] decoration-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
-            >
-              Nguồn Lịch Sử
-            </button>
-            <button
-              type="button"
-              onMouseEnter={hoverCue}
-              onClick={() => {
-                soundEngine.unlock();
-                soundEngine.playUiClick();
-                onLeaveStreet();
-              }}
-              className="py-1.5 text-left text-sm text-[#EAE2D0]/80 hover:text-[#EAE2D0] hover:underline underline-offset-4 decoration-[#B8251E] decoration-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
-            >
-              Rời Phố
+            <button type="button" onClick={() => setChoosing(false)} className="py-2 text-sm text-[#EAE2D0]/80 hover:text-[#EAE2D0] hover:underline underline-offset-4 decoration-[#B8251E] decoration-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]">
+              ← Quay lại
             </button>
           </div>
-        </nav>
+        ) : (
+          <nav aria-label="Menu chính" className="flex flex-col gap-2">
+            {hasAnySave && (
+              <button
+                type="button"
+                onMouseEnter={hoverCue}
+                onClick={() => {
+                  soundEngine.unlock();
+                  soundEngine.playUiClick();
+                  onOpenContinue();
+                }}
+                className="w-full px-4 py-3 bg-[#B8251E] hover:bg-[#D6342A] text-lg font-display font-bold tracking-wide text-[#EAE2D0] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D49B42]"
+              >
+                Tiếp Tục
+              </button>
+            )}
+            <button
+              type="button"
+              onMouseEnter={hoverCue}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                soundEngine.unlock();
+                soundEngine.playPaperRustle();
+                setChoosing(true);
+              }}
+              className={hasAnySave ? 'w-full px-4 py-2.5 border border-[#EAE2D0]/35 text-base text-[#EAE2D0] hover:border-[#D49B42] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]' : 'w-full px-4 py-3 bg-[#B8251E] hover:bg-[#D6342A] text-lg font-display font-bold tracking-wide text-[#EAE2D0] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D49B42]'}
+            >
+              Bắt Đầu Mới
+            </button>
+            <div className="flex flex-wrap justify-between gap-x-4 pt-2">
+              {([
+                [accountName ? `Tài Khoản: ${accountName}` : 'Đăng Nhập', onOpenAccount],
+                ['Thiết Lập', onOpenSettings],
+                ['Nguồn Lịch Sử', onOpenCredits],
+              ] as [string, () => void][]).map(([label, open]) => (
+                <button
+                  key={label}
+                  type="button"
+                  onMouseEnter={hoverCue}
+                  onClick={() => {
+                    soundEngine.unlock();
+                    soundEngine.playUiClick();
+                    open();
+                  }}
+                  className="py-2 text-sm text-[#EAE2D0]/80 hover:text-[#EAE2D0] hover:underline underline-offset-4 decoration-[#B8251E] decoration-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D49B42]"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </nav>
+        )}
         </div>
       </div>
 
