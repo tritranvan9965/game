@@ -581,7 +581,7 @@ export const PauseModal: React.FC<{
   isFinalMap?: boolean;
   gameState?: GameStateSnapshot;
   onResume: () => void;
-  onSkipMap: () => void;
+  onSkipMap?: () => void;
   onOpenSave: () => void;
   onOpenRouteMap?: () => void;
   onOpenArchive: () => void;
@@ -633,9 +633,11 @@ export const PauseModal: React.FC<{
               Túi vải [I]
             </button>
           </div>
+          {onSkipMap && (
           <button type="button" onClick={onSkipMap} className="px-4 py-2 border border-[#D49B42]/70 text-sm text-[#E8C547] hover:bg-[#D49B42]/15 font-medium">
             {isFinalMap ? 'Hoàn Thành & Kết Thúc (2/9) →' : 'Qua Map Sau →'}
           </button>
+          )}
           <div className="grid grid-cols-2 gap-1.5">
             <button type="button" onClick={onOpenSave} className="px-2 py-2 border border-[#EAE2D0]/30 text-sm hover:border-[#D49B42]">
               Lưu

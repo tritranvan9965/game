@@ -64,6 +64,7 @@ import {
 /** Điện thoại, máy tính bảng: màn hình chạm là con trỏ chính. */
 const isTouchDevice = () => window.matchMedia('(pointer: coarse)').matches;
 
+const SKIP_MAP_ACCOUNT = 'hungtnk';
 const STORAGE_SETTINGS_KEY = 'nldt_settings_v1';
 const STORAGE_SAVES_KEY = 'nldt_saves_v1';
 const STORAGE_ARCHIVE_KEY = 'nldt_archive_v1';
@@ -200,6 +201,8 @@ export default function App() {
 
   // ===== Tài khoản: đồng bộ tiến trình với Cloudflare =====
   const [session, setSession] = useState(() => loadSession());
+  // Nút Qua map dành cho tài khoản trình diễn (máy chủ đã kiểm mật khẩu khi đăng nhập)
+  const canSkipMap = session?.username === SKIP_MAP_ACCOUNT;
   const [syncStatus, setSyncStatus] = useState('');
   const progressRef = useRef({ saves: saveSlots, archive: globalArchive });
   progressRef.current = { saves: saveSlots, archive: globalArchive };
@@ -1292,7 +1295,7 @@ export default function App() {
           minimapCanvasRef={minimapCanvasRef}
           onTriggerInteract={handleInteract}
           onOpenPause={() => setScreenState('paused')}
-          onSkipMap={handleSkipMap}
+          onSkipMap={canSkipMap ? handleSkipMap : undefined}
           onJoystickChange={setJoystickVec}
         />
       )}
@@ -1317,7 +1320,7 @@ export default function App() {
           isFinalMap={gameState.roomId === 'ch3_ba_dinh'}
           gameState={gameState}
           onResume={() => setScreenState('playing')}
-          onSkipMap={handleSkipMap}
+          onSkipMap={canSkipMap ? handleSkipMap : undefined}
           onOpenSave={() => setActiveModal('save')}
           onOpenRouteMap={() => setActiveModal('route_map')}
           onOpenArchive={() => setActiveModal('archive')}

@@ -38,7 +38,7 @@ interface HudOverlayProps {
   onTriggerInteract: (target: ActivePromptTarget) => void;
   onOpenPause: () => void;
   onOpenNews: () => void;
-  onSkipMap: () => void;
+  onSkipMap?: () => void;
   onJoystickChange: (vec: Point) => void;
 }
 
@@ -256,7 +256,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 {topButton('Ký ức', BookOpen, () => tapKey('KeyC'))}
                 {topButton('Túi vải', Backpack, () => tapKey('KeyI'))}
                 {topButton('Báo', Newspaper, onOpenNews)}
-                {topButton('Qua map', SkipForward, onSkipMap)}
+                {onSkipMap && topButton('Qua map', SkipForward, onSkipMap)}
                 {topButton('Dừng', Pause, onOpenPause)}
               </div>
             ) : (
@@ -277,6 +277,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 <span className="hidden sm:inline">Báo</span>
               </button>
 
+              {onSkipMap && (
               <button
                 type="button"
                 tabIndex={-1}
@@ -292,6 +293,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 <SkipForward className="w-3.5 h-3.5 shrink-0" />
                 <span className="whitespace-nowrap">Qua map</span>
               </button>
+              )}
 
               <button
                 type="button"
