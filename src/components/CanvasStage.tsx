@@ -1,5 +1,6 @@
+import { ENCOUNTERS } from '../data/encounters';
 import { burst, drawFigure, drawTank, gait, Particle, stepParticles, TANK_RETREAT_SECONDS } from '../engine/figures';
-import { drawSprite, spriteForProp } from '../engine/sprites';
+import { drawSprite, spriteForGuard, spriteForProp } from '../engine/sprites';
 import { drawCharacter, drawObject, fillTile, getTexture } from '../engine/texturePack';
 import React, { useEffect, useRef } from 'react';
 import {
@@ -1435,14 +1436,14 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               ctx.globalAlpha = 1 - Math.max(0, r - 0.6) / 0.4;
               for (const [i, oy] of [-30, 6, 42].entries()) {
                 const sx = cx + Math.max(0, r - 0.25) * 240;
-                drawFigure(ctx, sx, cy + oy, { coat: '#5B5636', hat: 'mu_linh', hatColor: '#3E3A22', rifle: true },
+                if (!drawSprite(ctx, 'linh_nhat', sx, cy + oy, { t: timeSec, seed: i * 2.1, moving: r > 0.25, phase: timeSec * 9 + i, flip: r <= 0.25 })) drawFigure(ctx, sx, cy + oy, { coat: '#5B5636', hat: 'mu_linh', hatColor: '#3E3A22', rifle: true },
                   { t: timeSec, seed: i * 2.1, moving: r > 0.25, phase: timeSec * 9 + i, dir: r > 0.25 ? 1 : -1 });
               }
               ctx.globalAlpha = 1;
             }
           } else {
             const talking = isNear && dist(playerPosRef.current, { x: cx, y: cy }) < 90;
-            const sprite = spriteForProp(prop.id, st.gender);
+            const sprite = spriteForProp(prop.id, st.gender, prop.encounterId ? ENCOUNTERS[prop.encounterId]?.steps[ENCOUNTERS[prop.encounterId].initialStepId]?.portrait : undefined);
             if (!sprite || !drawSprite(ctx, sprite, cx + emo.dx, cy + emo.dy, { t: timeSec, seed: cx * 0.05, wave: talking })) drawFigure(
               ctx,
               cx + emo.dx,
@@ -1628,7 +1629,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           ctx.beginPath();
           ctx.ellipse(g.pos.x, g.pos.y + 14, 11, 5, 0, 0, Math.PI * 2);
           ctx.fill();
-          drawFigure(
+          if (!drawSprite(ctx, spriteForGuard(g.def.kind), g.pos.x, g.pos.y, { t: timeSec, seed: g.def.id.length * 1.7, moving: step.moving, phase: step.phase, flip: Math.cos(g.facing) < 0 })) drawFigure(
             ctx,
             g.pos.x,
             g.pos.y,
@@ -1707,7 +1708,37 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         flip: facing.x < -0.1,
         step: isMoving ? (Math.sin(walkPhaseRef.current) > 0 ? 1 : 2) : 0,
       });
-      if (!playerSkinned) {
+      const hero =
+        st.gender === 'nu'
+          ? rm.id === 'ch3_ba_dinh' ? 'minh_nu_ao_dai' : st.chapter === 3 ? 'minh_nu_bang' : 'minh_nu'
+          : st.chapter === 3 ? 'minh_nam_bang' : 'minh_nam';
+      const heroSprite =
+        !playerSkinned &&
+        drawSprite(ctx, hero, px + lean, py + squat, {
+          t: timeSec, seed: 0, moving: isMoving, phase: walkPhaseRef.current, flip: facing.x < -0.1,
+        });
+      if (heroSprite && (st.flags.tookFlagCh3 || st.inventoryIds.includes('item_flag'))) {
+        const wave = Math.sin(timeSec * 7.2) * 2.2;
+        const poleX = px + 12 + lean;
+        ctx.strokeStyle = '#9E7B4F';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(poleX, py + 6);
+        ctx.lineTo(poleX, py - 28);
+        ctx.stroke();
+        ctx.fillStyle = '#D6342A';
+        ctx.beginPath();
+        ctx.moveTo(poleX, py - 28);
+        ctx.lineTo(poleX + 15, py - 26.5 + wave * 0.5);
+        ctx.lineTo(poleX + 14, py - 18.5 + wave * 0.65);
+        ctx.lineTo(poleX, py - 19.5);
+        ctx.fill();
+        ctx.fillStyle = '#E8C547';
+        ctx.beginPath();
+        ctx.arc(poleX + 7, py - 23.5 + wave * 0.3, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (!playerSkinned && !heroSprite) {
       // Dynamic flowing scarf / ribbon / áo dài hem trail (inspired by flowing graphic-novel silhouettes)
       const trail = scarfTrailRef.current;
       const isFemale = st.gender === 'nu';

@@ -315,6 +315,7 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
           >
             <PortraitArt
               portrait={currentStep.portrait}
+              speaker={formatText(currentStep.speaker, gameState)}
               mood={mood}
               gender={gameState.gender}
               isSpeaking={!isLineFinished || talking}

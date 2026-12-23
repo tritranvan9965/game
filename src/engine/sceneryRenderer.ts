@@ -339,7 +339,7 @@ export function drawAmbientNpc(
   const skin = def.role === 'crowd' ? 'ambient_crowd_flag' : `ambient_${def.role}`;
   const skinned = drawCharacter(ctx, skin, pos.x + dx, pos.y + dy);
 
-  if (!skinned && def.role === 'poor') {
+  if (!skinned && def.role === 'poor' && !drawSprite(ctx, 'nguoi_doi', pos.x + dx, pos.y + dy, { t: opts?.timeSec ?? 0, seed: opts?.phase ?? 0 })) {
     ctx.fillStyle = '#4A4137';
     ctx.beginPath();
     ctx.ellipse(pos.x + dx, pos.y + 4 + dy, 8.5, 6.5, 0, 0, Math.PI * 2);
@@ -350,6 +350,8 @@ export function drawAmbientNpc(
     ctx.fill();
     return;
   }
+
+  if (!skinned && def.role === 'poor') return;
 
   if (!skinned) {
     const step = gait(def.id, pos.x, pos.y);

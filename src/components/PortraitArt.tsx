@@ -8,6 +8,8 @@ interface PortraitProps {
   mood: PortraitMood;
   gender?: 'nam' | 'nu';
   isSpeaking?: boolean;
+  /** Tên người nói, để chọn đúng dáng khi nhiều người chung mã chân dung */
+  speaker?: string;
 }
 
 const DrawnPortrait: React.FC<PortraitProps> = ({
@@ -379,22 +381,38 @@ const DrawnItemSketch: React.FC<{ sketchType: InventoryItem['sketchType'] }> = (
   );
 };
 
+/** Biểu tượng cảm xúc đặt cạnh đầu nhân vật pixel. */
+const EMOTES: Partial<Record<PortraitMood, React.ReactNode>> = {
+  tears: <path d="M76 36 q7 11 0 15 q-7 -4 0 -15 M20 42 q5 8 0 11 q-5 -3 0 -11" fill="#8EC5E8" />,
+  hostile: <path d="M72 14 q6 6 0 12 M88 14 q-6 6 0 12 M74 12 q6 6 12 0 M74 28 q6 -6 12 0" stroke="#FF5A4A" strokeWidth="3" fill="none" />,
+  tense: <path d="M78 18 q8 13 0 17 q-8 -4 0 -17" fill="#BFE3F5" />,
+  hopeful: <path d="M80 12 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3z" fill="#F6D155" />,
+};
+
 export const PortraitArt: React.FC<PortraitProps> = (props) => {
   const skin = useTexture(`portraits/${props.portrait}`);
-  const sprite = spriteForPortrait(props.portrait, props.gender);
-  return skin ? (
-    <img key={props.portrait} src={skin.src} alt="" className={`w-full h-full object-cover bg-[#13110F] ${props.isSpeaking ? 'animate-portrait-speaking' : 'animate-portrait-calm'}`} />
-  ) : sprite ? (
-    <div className="w-full h-full bg-[#4A3F33] overflow-hidden flex items-end justify-center">
-      <img
-        key={sprite}
-        src={spriteUrl(sprite)}
-        alt=""
-        className={`w-full h-full object-contain ${props.isSpeaking ? 'animate-portrait-speaking' : 'animate-portrait-calm'}`}
-      />
+  const sprite = spriteForPortrait(props.portrait, props.gender, props.speaker);
+  if (skin) {
+    return <img key={props.portrait} src={skin.src} alt="" className={`w-full h-full object-cover bg-[#13110F] ${props.isSpeaking ? 'animate-portrait-speaking' : 'animate-portrait-calm'}`} />;
+  }
+  if (!sprite) return <DrawnPortrait {...props} />;
+  const layer = 'absolute inset-0 w-full h-full object-contain';
+  return (
+    <div className="relative w-full h-full bg-[#4A3F33] overflow-hidden">
+      <div key={sprite} className={`absolute inset-0 ${props.isSpeaking ? 'animate-portrait-speaking' : 'animate-portrait-calm'}`}>
+        <img src={spriteUrl(sprite)} alt="" className={layer} />
+        {props.isSpeaking ? (
+          <img src={spriteUrl(`${sprite}_talk`)} alt="" className={`${layer} sprite-talk`} />
+        ) : (
+          <img src={spriteUrl(`${sprite}_blink`)} alt="" className={`${layer} sprite-blink`} />
+        )}
+      </div>
+      {EMOTES[props.mood] && (
+        <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full sprite-emote" aria-hidden="true">
+          {EMOTES[props.mood]}
+        </svg>
+      )}
     </div>
-  ) : (
-    <DrawnPortrait {...props} />
   );
 };
 

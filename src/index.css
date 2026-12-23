@@ -409,3 +409,11 @@
 @media (prefers-reduced-motion: reduce) {
   .decl-zoom, .decl-bar, .title-bar, .title-line, .menu-stagger > *, [role="dialog"] .ink-panel, [role="dialog"] .paper-giay-do, [role="dialog"] .paper-giay-do .space-y-5 > * { animation: none !important; }
 }
+
+/* Chân dung pixel: đổi khung nói, chớp mắt, biểu tượng cảm xúc. Khung nói vẫn chạy khi máy tắt hiệu ứng. */
+.sprite-talk { animation: spriteTalk 0.32s steps(1, end) infinite; }
+.sprite-blink { animation: spriteBlink 3.8s steps(1, end) infinite; }
+.sprite-emote { animation: spriteEmote 1.4s ease-in-out infinite; }
+@keyframes spriteTalk { 0% { opacity: 1; } 55% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes spriteBlink { 0%, 93% { opacity: 0; } 94%, 98% { opacity: 1; } 99%, 100% { opacity: 0; } }
+@keyframes spriteEmote { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
