@@ -19,10 +19,11 @@ import {
   SettingsModal,
 } from './components/Modals';
 import { RouteMapModal } from './components/RouteMapModal';
+import { NewspaperModal } from './components/NewspaperModal';
+import { NEWS_ISSUES } from './data/news';
 import { TitleScreen } from './components/TitleScreen';
 import { getChapterHistory } from './data/chapterHistory';
 import { ROOMS } from './data/chapters';
-import { setLang, tr } from './i18n';
 import { AccountModal } from './components/AccountModal';
 import {
   ApiError,
@@ -133,12 +134,6 @@ export default function App() {
     new URLSearchParams(window.location.search).get('autostart') === '1';
 
   const [settings, setSettings] = useState<SettingsState>(() => loadSettings());
-  // Đặt trước khi các phần tử con được dựng để cả cây dùng cùng một ngôn ngữ
-  setLang(settings.language);
-  useEffect(() => {
-    document.documentElement.lang = settings.language;
-    document.title = tr('Ngọn Lửa Dưới Tro Tàn — Hà Nội 1945');
-  }, [settings.language]);
   const [saveSlots, setSaveSlots] = useState<SaveSlotRecord[]>(() => loadSaveSlots());
   const [globalArchive, setGlobalArchive] = useState(() => loadGlobalArchive());
 
@@ -169,9 +164,7 @@ export default function App() {
   const [ambientToast, setAmbientToast] = useState<string | null>(null);
   const [defeatReason, setDefeatReason] = useState<DefeatReason | null>(null);
 
-  const [holdingBreath, setHoldingBreath] = useState(false);
   const [detectionProgress, setDetectionProgress] = useState(0);
-  const [breathStamina, setBreathStamina] = useState(1);
   const [noiseLevel, setNoiseLevel] = useState(0);
   const [activeCinematic, setActiveCinematic] = useState<CinematicSequenceId | null>(null);
   const [activeHistory, setActiveHistory] = useState<{
@@ -187,7 +180,6 @@ export default function App() {
   } | null>(null);
   const [moveStance, setMoveStance] = useState<MoveStance>('walk');
   const [joystickVec, setJoystickVec] = useState<Point>({ x: 0, y: 0 });
-  const [touchBreathHeld, setTouchBreathHeld] = useState(false);
 
   const [pastingState, setPastingState] = useState<{
     label: string;
@@ -404,6 +396,32 @@ export default function App() {
     });
   }, []);
 
+  // Báo hằng ngày: tự mở khi tới một mốc mới, bấm B hoặc nút Báo để đọc lại
+  const [newsRequested, setNewsRequested] = useState(false);
+  const readNews = gameState.readNews ?? [];
+  const newsReady =
+    screenState === 'playing' && introPhase === 'none' && !activeEncounterId && activeModal === 'none' &&
+    !routeTransition && !activeCinematic && !activeHistory;
+  const freshNews = NEWS_ISSUES.some((n) => n.room === gameState.roomId && !readNews.includes(n.room));
+  const newsOpen = newsReady && (freshNews || newsRequested);
+  const visited = [...(gameState.visitedRooms ?? []), gameState.roomId];
+  const lastIssue = NEWS_ISSUES.reduce((last, n, i) => (visited.includes(n.room) ? i : last), 0);
+  const closeNews = useCallback(() => {
+    setNewsRequested(false);
+    setGameState((prev) =>
+      prev.readNews?.includes(prev.roomId) ? prev : { ...prev, readNews: [...(prev.readNews ?? []), prev.roomId] }
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!newsReady) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'KeyB' && !e.repeat) setNewsRequested(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [newsReady]);
+
   // Global keyboard shortcuts (C, I, Esc, P)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -585,8 +603,8 @@ export default function App() {
           title: 'Hết lượt thoát — bị lính tuần bắt giữ',
           detail: `Ánh đèn pin của ${guardLabel} đã khóa chặt bóng dáng bạn. Bạn đã dùng hết 3 lượt thoát, cơ sở phải tạm rút để bảo toàn lực lượng.`,
           historicalNote:
-            'Hoạt động bí mật đêm tháng 7/1945 đòi hỏi sự kiên nhẫn tuyệt đối: đứng nín thở bất động trong bóng tối khi đèn pin quét qua.',
-          hint: 'Hãy nấp vào các vùng tối hoặc sau chum nước và giữ phím Space (Nín thở) khi lính tuần quét đèn qua.',
+            'Hoạt động bí mật đêm tháng 7/1945 đòi hỏi sự kiên nhẫn tuyệt đối: đứng bất động trong bóng tối khi đèn pin quét qua.',
+          hint: 'Hãy nấp vào các vùng tối hoặc sau chum nước rồi đứng yên khi lính tuần quét đèn qua.',
         });
         return;
       }
@@ -600,7 +618,7 @@ export default function App() {
       }));
       setTeleportNonce((n) => n + 1);
       showToast(
-        `Thoát khỏi ${guardLabel}! Còn ${MAX_ESCAPES - escapesUsed}/${MAX_ESCAPES} lượt thoát. Giữ Ctrl để rón rén, nấp bóng tối và giữ Space để nín thở.`,
+        `Thoát khỏi ${guardLabel}! Còn ${MAX_ESCAPES - escapesUsed}/${MAX_ESCAPES} lượt thoát. Giữ Ctrl để rón rén, đứng yên trong bóng tối để nấp.`,
         4200
       );
     },
@@ -780,7 +798,7 @@ export default function App() {
                 toRoomId: nextRoom.id,
                 dateTitle: 'Sáng 19/8/1945',
                 heading: 'Cờ đỏ ngập trời ngày Tổng khởi nghĩa',
-                quote: 'Sau cuộc mít tinh đổi chủ chiều 17/8, cả Hà Nội bước vào bình minh mới.',
+                quote: 'Sau cuộc meeting đổi chủ chiều 17/8, cả Hà Nội bước vào bình minh mới.',
               },
             });
           } else if (gameState.roomId === 'ch3_dem_19_8' && nextRoom.id === 'ch3_ba_dinh') {
@@ -1143,10 +1161,10 @@ export default function App() {
           activeModal !== 'none' ||
           Boolean(routeTransition) ||
           Boolean(activeCinematic) ||
-          Boolean(activeHistory)
+          Boolean(activeHistory) ||
+          newsOpen
         }
         joystickVec={joystickVec}
-        touchBreathHeld={touchBreathHeld}
         teleportNonce={teleportNonce}
         noiseAlertNonce={noiseAlertNonce}
         introPhase={introPhase}
@@ -1158,10 +1176,6 @@ export default function App() {
         onGuardCaught={handleGuardCaught}
         onAutoCallGuard={handleAutoCallGuard}
         onAmbientHint={(msg) => showToast(msg)}
-        onBreathChange={(holding, stamina) => {
-          setHoldingBreath(holding);
-          setBreathStamina(stamina);
-        }}
         onDetectionChange={setDetectionProgress}
         onNoiseChange={setNoiseLevel}
         onStanceChange={setMoveStance}
@@ -1273,20 +1287,18 @@ export default function App() {
           objectives={objectives}
           nearbyTarget={nearbyTarget}
           ambientToast={null}
-          holdingBreath={holdingBreath}
-          breathStamina={breathStamina}
           noiseLevel={noiseLevel}
           detectionProgress={detectionProgress}
           moveStance={moveStance}
           pastingLabel={pastingState?.label ?? null}
           pastingProgress={pastingState?.progress ?? 0}
-          encounterOpen={Boolean(activeEncounter) || activeModal !== 'none' || Boolean(routeTransition) || Boolean(activeCinematic) || Boolean(activeHistory)}
+          encounterOpen={Boolean(activeEncounter) || activeModal !== 'none' || Boolean(routeTransition) || Boolean(activeCinematic) || Boolean(activeHistory) || newsOpen}
+          onOpenNews={() => setNewsRequested(true)}
           minimapCanvasRef={minimapCanvasRef}
           onTriggerInteract={handleInteract}
           onOpenPause={() => setScreenState('paused')}
           onSkipMap={handleSkipMap}
           onJoystickChange={setJoystickVec}
-          onTouchBreathChange={setTouchBreathHeld}
         />
       )}
 
@@ -1451,6 +1463,7 @@ export default function App() {
           }}
         />
       )}
+      {newsOpen && <NewspaperModal issues={NEWS_ISSUES.slice(0, lastIssue + 1)} onClose={closeNews} />}
       <RotatePrompt />
     </main>
   );

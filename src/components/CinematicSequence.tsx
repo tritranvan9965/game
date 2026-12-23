@@ -175,7 +175,7 @@ const SEQUENCES: Record<CinematicSequenceId, CinematicFrame[]> = {
     {
       speaker: 'Minh',
       speakerColor: '#E8C547',
-      line: 'Tiến quân ca vang lên khắp quảng trường. Cờ của bạn hòa vào biển cờ đỏ — cuộc mít tinh đã đổi chủ!',
+      line: 'Tiến quân ca vang lên khắp quảng trường. Cờ của bạn hòa vào biển cờ đỏ — cuộc meeting đã đổi chủ!',
       scene: () => (
         <svg viewBox="0 0 1280 720" className="w-full h-full object-cover" preserveAspectRatio="xMidYMid slice">
           <defs>
@@ -289,7 +289,7 @@ const SEQUENCES: Record<CinematicSequenceId, CinematicFrame[]> = {
     {
       speaker: 'Quảng trường Ba Đình · 14:00 ngày 2/9/1945',
       speakerColor: '#E8C547',
-      line: 'Nắng thu Ba Đình rực rỡ chưa từng thấy. Năm mươi vạn đồng bào tề tựu dưới rừng cờ đỏ sao vàng.',
+      line: 'Nắng thu Ba Đình rực rỡ chưa từng thấy. Hàng chục vạn đồng bào tề tựu dưới rừng cờ đỏ sao vàng.',
       scene: () => (
         <svg viewBox="0 0 1280 720" className="w-full h-full object-cover" preserveAspectRatio="xMidYMid slice">
           <defs>
@@ -353,7 +353,7 @@ const SEQUENCES: Record<CinematicSequenceId, CinematicFrame[]> = {
     {
       speaker: 'Chủ tịch Hồ Chí Minh',
       speakerColor: '#F6D155',
-      line: '"Tôi nói đồng bào nghe rõ không?" — Biển người năm mươi vạn trái tim đồng thanh hô vang: "RÕ!"',
+      line: '"Tôi nói đồng bào nghe rõ không?" — Biển người hàng chục vạn trái tim đồng thanh hô vang: "RÕ!"',
       scene: () => (
         <svg viewBox="0 0 1280 720" className="w-full h-full object-cover" preserveAspectRatio="xMidYMid slice">
           <defs>
@@ -391,7 +391,7 @@ const SEQUENCES: Record<CinematicSequenceId, CinematicFrame[]> = {
     {
       speaker: 'Tuyên ngôn Độc lập (2/9/1945)',
       speakerColor: '#F6D155',
-      line: '"Tất cả mọi người đều sinh ra có quyền bình đẳng... quyền được sống, quyền tự do và quyền mưu cầu hạnh phúc."',
+      line: '"Tất cả mọi người đều sinh ra bình đẳng... quyền được sống, quyền tự do và quyền mưu cầu hạnh phúc."',
       scene: () => (
         <svg viewBox="0 0 1280 720" className="w-full h-full object-cover" preserveAspectRatio="xMidYMid slice">
           <defs>
@@ -428,7 +428,7 @@ const SEQUENCES: Record<CinematicSequenceId, CinematicFrame[]> = {
     {
       speaker: 'Minh · Khởi đầu kỷ nguyên Độc lập',
       speakerColor: '#E8C547',
-      line: '"Nước Việt Nam có quyền hưởng tự do và độc lập, và sự thật đã thành một nước tự do độc lập."',
+      line: '"Nước Việt Nam có quyền hưởng tự do và độc lập, và sự thực đã thành một nước tự do và độc lập."',
       scene: () => (
         <svg viewBox="0 0 1280 720" className="w-full h-full object-cover" preserveAspectRatio="xMidYMid slice">
           <defs>

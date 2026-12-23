@@ -1,19 +1,17 @@
 import { EncounterDef, GameStateSnapshot } from '../types/game';
 
-import { tr } from '../i18n';
-
 export function formatText(text: string, state: GameStateSnapshot): string {
   const isMale = state.gender === 'nam';
-  return tr(text)
+  return text
     .replaceAll('{name}', state.playerName)
     .replaceAll('{posted}', String(state.flags.postedWalls.length))
     .replaceAll('{missing}', String(Math.max(0, 5 - state.flags.postedWalls.length)))
-    .replaceAll('{pronoun}', tr(isMale ? 'cậu' : 'em'))
-    .replaceAll('{Pronoun}', tr(isMale ? 'Cậu' : 'Em'))
-    .replaceAll('{youthLabel}', tr(isMale ? 'thanh niên' : 'cô gái trẻ'))
-    .replaceAll('{guardExcuse}', tr(isMale ? 'thợ sửa ống nước ca đêm Nhà máy đèn Bờ Hồ' : 'đi mua thuốc cho mẹ ho ra máu'))
-    .replaceAll('{studentName}', tr(isMale ? 'Anh Lâm' : 'Chị Lan'))
-    .replaceAll('{columnName}', tr(isMale ? 'Thanh niên Cứu quốc' : 'Phụ nữ Cứu quốc áo dài trắng dưới chân kỳ đài'));
+    .replaceAll('{pronoun}', isMale ? 'cậu' : 'em')
+    .replaceAll('{Pronoun}', isMale ? 'Cậu' : 'Em')
+    .replaceAll('{youthLabel}', isMale ? 'thanh niên' : 'cô gái trẻ')
+    .replaceAll('{guardExcuse}', isMale ? 'thợ sửa ống nước ca đêm Nhà máy đèn Bờ Hồ' : 'đi mua thuốc cho mẹ ho ra máu')
+    .replaceAll('{studentName}', isMale ? 'Anh Lâm' : 'Chị Lan')
+    .replaceAll('{columnName}', isMale ? 'Thanh niên Cứu quốc' : 'Phụ nữ Cứu quốc áo dài trắng dưới chân kỳ đài');
 }
 
 export const ENCOUNTERS: Record<string, EncounterDef> = {
@@ -132,8 +130,9 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
         flavorText: '* Giọng chị đanh lại nhưng ánh mắt ánh lên niềm tin lặng lẽ.',
         lines: [
           '"Sáu tờ giấy bản dưới đáy giỏ kia quết đá thạch ba đêm liền mới khô mực. Hũ sành là bột sắn chua. Hãy dán đủ ít nhất 5 chỗ đông người trước lúc gà gáy canh tư: gốc bàng ngã ba, chân cột đồng hồ, tường sau bách hóa, bảng tin và góc đình."',
-          '"Nhớ ba điều sống còn: tránh ánh đèn pin lính tuần, nấp vào chỗ tối và giữ phím nín thở đứng bất động khi chúng quét ngang, và tuyệt đối đừng nói thật với người lạ hỏi nhiều."',
+          '"Nhớ ba điều sống còn: tránh ánh đèn pin lính tuần, nấp vào chỗ tối và đứng bất động khi chúng quét ngang, và tuyệt đối đừng nói thật với người lạ hỏi nhiều."',
           '"Đêm nay ra đường, mạng mình rẻ như cánh bèo, nhưng chữ trên lưng mình nặng bằng cả giang sơn. Xong việc thì tìm hiệu in kín ở Ngõ chợ phía Đông."',
+          '"Tới cửa hiệu in thì gõ sáu tiếng: ba tiếng chậm, hai tiếng nhanh liền nhau, ngưng một nhịp rồi gõ nhẹ một tiếng. Nhẩm cho thuộc: ● ● ●  ●● — ●. Dọc đường có vết phấn nhắc lại nhịp ấy."',
         ],
         choices: [
           {
@@ -441,7 +440,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
         mood: 'tense',
         flavorText: '* Cậu bé co ro cạnh chiếc xe cút kít gãy bánh, tay ôm chồng báo cũ.',
         lines: [
-          '"Suỵt! Đừng đứng chỗ sáng thế! Khi lính bốt Hàng Bè đi qua, cứ nấp sát vào hốc tối hoặc sau chum nước mà nín thở."',
+          '"Suỵt! Đừng đứng chỗ sáng thế! Khi lính bốt Hàng Bè đi qua, cứ nấp sát vào hốc tối hoặc sau chum nước mà đứng im."',
           '"Tôi thuộc lòng ba đường đi của chúng nó rồi: một toán đi dọc phố giữa, một tên mật thám dắt xe đạp lượn quanh bảng tin, còn một tên nữa tuần mãi dưới ngõ tối phía dưới."',
         ],
         choices: [
@@ -1013,7 +1012,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
             unlockSecrets: ['sec_2_2'],
             resultMood: 'hopeful',
             resultLines: [
-              '"Tin sẽ về nhanh hơn người ta tưởng. Chính phủ thân Nhật định tổ chức mít tinh chiều 17/8 ở Nhà hát Lớn — ta sẽ biến cuộc mít tinh ấy thành của nhân dân! Cửa ra Phố nội thành đã mở."',
+              '"Tin sẽ về nhanh hơn người ta tưởng. Chính phủ thân Nhật định tổ chức meeting chiều 17/8 ở Nhà hát Lớn — ta sẽ biến cuộc meeting ấy thành của nhân dân! Cửa ra Phố nội thành đã mở."',
             ],
             completeEncounter: true,
           },
@@ -1117,7 +1116,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
 
   enc_ch2_notice: {
     id: 'enc_ch2_notice',
-    title: 'Thông cáo mít tinh 17/8',
+    title: 'Thông cáo meeting 17/8',
     subtitle: 'Chi tiết ẩn',
     initialStepId: 'start',
     steps: {
@@ -1134,7 +1133,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
             label: 'Đọc kỹ ngày giờ trên thông cáo',
             command: 'QUAN_SAT',
             unlockSecrets: ['sec_2_5'],
-            resultLines: ['Tìm thấy Chi tiết ẩn: Thông cáo mít tinh dán vội.'],
+            resultLines: ['Tìm thấy Chi tiết ẩn: Thông cáo meeting dán vội.'],
             completeEncounter: true,
           },
         ],
@@ -1486,7 +1485,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
           },
           {
             id: 'm1_mid',
-            label: 'Giải thích: Chiều mai chỉ tụ tập mít tinh ôn hòa chứ không đánh ai',
+            label: 'Giải thích: Chiều mai chỉ tụ tập meeting ôn hòa chứ không đánh ai',
             command: 'HANH_DONG',
             trustDelta: 1,
             nextStepId: 'r2',
@@ -1511,7 +1510,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
         mood: 'tears',
         flavorText: '* Giọng bà chùng xuống khi nhìn về phía cổng chợ.',
         lines: [
-          '"Nhưng thân đàn bà con gái buôn thúng bán mẹt, gạo ăn từng bữa còn phải lo cho cả nhà, đi mít tinh thì được gì?"',
+          '"Nhưng thân đàn bà con gái buôn thúng bán mẹt, gạo ăn từng bữa còn phải lo cho cả nhà, đi meeting thì được gì?"',
         ],
         choices: [
           {
@@ -1738,7 +1737,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
 
   enc_ch2_nhl_brief: {
     id: 'enc_ch2_nhl_brief',
-    title: 'Chị Hạnh — Trước giờ Mít tinh 17/8',
+    title: 'Chị Hạnh — Trước giờ Meeting 17/8',
     subtitle: 'Quảng trường Nhà hát Lớn',
     initialStepId: 'start',
     steps: {
@@ -1777,14 +1776,14 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
         speaker: 'Quảng trường Nhà hát Lớn',
         portrait: 'narrator',
         mood: 'tense',
-        flavorText: '* Tiếng loa phóng thanh rè rè chuẩn bị khai mạc buổi mít tinh.',
+        flavorText: '* Tiếng loa phóng thanh rè rè chuẩn bị khai mạc buổi meeting.',
         lines: ['Giữ vững tinh thần. Ý CHÍ KIÊN ĐỊNH của bạn đang dâng cao.'],
         choices: [
           {
             id: 'save_nhl_ok',
             label: 'Lưu hành trình',
             command: 'HANH_DONG',
-            resultLines: ['Đã lưu trước giờ mít tinh chiều 17/8/1945.'],
+            resultLines: ['Đã lưu trước giờ meeting chiều 17/8/1945.'],
             completeEncounter: true,
           },
         ],
@@ -1794,7 +1793,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
 
   enc_ch2_heartbeat: {
     id: 'enc_ch2_heartbeat',
-    title: 'Mít tinh 17/8 — Giữ cờ chờ hiệu lệnh',
+    title: 'Meeting 17/8 — Giữ cờ chờ hiệu lệnh',
     subtitle: 'Chờ đúng hiệu lệnh Tiến quân ca',
     specialMode: 'heartbeat_flag',
     initialStepId: 'wait_signal',
@@ -2326,7 +2325,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
         lines: [
           'Bạn bước vào hàng ngũ {columnName}. Trước mắt là lá cờ đỏ sao vàng bay lồng lộng giữa trời thu xanh ngắt.',
           'Từ chiếc loa phóng thanh trên lễ đài gỗ, giọng nói trầm ấm, mộc mạc của Chủ tịch Hồ Chí Minh vang lên:',
-          '"Tôi nói đồng bào nghe rõ không?" — Biển người năm mươi vạn trái tim đồng thanh hô vang dậy đất trời: "RÕ!"',
+          '"Tôi nói đồng bào nghe rõ không?" — Biển người hàng chục vạn trái tim đồng thanh hô vang dậy đất trời: "RÕ!"',
         ],
         choices: [
           {
@@ -2346,8 +2345,8 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
         mood: 'hopeful',
         flavorText: '* Văn bản trích theo Hồ Chí Minh Toàn tập, Tập 4.',
         lines: [
-          '"Tất cả mọi người đều sinh ra có quyền bình đẳng. Tạo hóa cho họ những quyền không ai có thể xâm phạm được; trong những quyền ấy, có quyền được sống, quyền tự do và quyền mưu cầu hạnh phúc."',
-          '"Nước Việt Nam có quyền hưởng tự do và độc lập, và sự thật đã thành một nước tự do độc lập. Toàn thể dân tộc Việt Nam quyết đem tất cả tinh thần và lực lượng, tính mạng và của cải để giữ vững quyền tự do, độc lập ấy."',
+          '"Tất cả mọi người đều sinh ra bình đẳng. Tạo hóa cho họ những quyền không ai có thể xâm phạm được; trong những quyền ấy, có quyền được sống, quyền tự do và quyền mưu cầu hạnh phúc."',
+          '"Nước Việt Nam có quyền hưởng tự do và độc lập, và sự thực đã thành một nước tự do và độc lập. Toàn thể dân tộc Việt Nam quyết đem tất cả tinh thần và lực lượng, tính mạng và của cải để giữ vững quyền tự do, độc lập ấy."',
         ],
         choices: [
           {

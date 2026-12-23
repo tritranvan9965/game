@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Gender, GameStateSnapshot } from '../types/game';
 import { soundEngine } from '../audio/soundEngine';
-import { getLang } from '../i18n';
 
 interface TitleScreenProps {
   playerName: string;
@@ -87,7 +86,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <text x="22" y="44" fill="#EAE2D0" fontFamily="Playfair Display, Georgia, serif" fontWeight="800" fontSize="42">
               NGỌN LỬA
             </text>
-            <text x="22" y="94" fill="#EAE2D0" fontFamily="Playfair Display, Georgia, serif" fontWeight="700" fontSize={getLang() === 'en' ? 28 : 38}>
+            <text x="22" y="94" fill="#EAE2D0" fontFamily="Playfair Display, Georgia, serif" fontWeight="700" fontSize={38}>
               DƯỚI TRO TÀN
             </text>
           </svg>
@@ -239,7 +238,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       {/* Keyboard hint (not needed on touch screens) */}
       {!isTouchControls && (
         <div className="hidden sm:block [@media(max-height:500px)]:hidden shrink-0 text-[11px] text-[#9E9382]/80 font-mono-tabular">
-          WASD Di chuyển · Shift Chạy · Ctrl Rón rén · Space Nín thở · Z Tương tác · Esc Tạm dừng
+          WASD Di chuyển · Shift Chạy · Ctrl Rón rén · Z Tương tác · Esc Tạm dừng
         </div>
       )}
     </div>

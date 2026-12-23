@@ -309,7 +309,7 @@ const CHAPTER_RUMORS: Dictionary = {
 \t],
 \t2: [
 \t\t"Tin nóng khắp phố: Nhật Bản đã đầu hàng Đồng minh! Khí thế chuẩn bị khởi nghĩa dâng cao từng giờ.",
-\t\t"Tiểu thương Chợ Hôm rỉ tai: Chiều 17/8 có cuộc mít tinh lớn trước Quảng trường Nhà hát Lớn.",
+\t\t"Tiểu thương Chợ Hôm rỉ tai: Chiều 17/8 có cuộc meeting lớn trước Quảng trường Nhà hát Lớn.",
 \t\t"Tin từ xưởng máy: Công nhân và sinh viên đang hẹn nhau cùng xuống đường đúng hiệu lệnh.",
 \t],
 \t3: [
@@ -740,7 +740,7 @@ func get_active_objectives() -> Array:
 \t\t\tlist.append({"id": "ch2_market", "label": "Thuyết phục tiểu thương tại Chợ Hôm", "done": pm, "progress": "✓ Chợ Hôm" if pm else "Chưa xong", "mandatory": false})
 \t\t\tlist.append({"id": "ch2_school", "label": "Thuyết phục học sinh, sinh viên tại Trường học", "done": ps, "progress": "✓ Trường học" if ps else "Chưa xong", "mandatory": false})
 \t\tif has_flag("allCh2Persuaded"):
-\t\t\tlist.append({"id": "ch2_rally", "label": "Đến Nhà hát Lớn dự mít tinh chiều 17/8", "done": bool(flags.get("heartbeatDoneCh2", false)), "progress": "", "mandatory": true})
+\t\t\tlist.append({"id": "ch2_rally", "label": "Đến Nhà hát Lớn dự meeting chiều 17/8", "done": bool(flags.get("heartbeatDoneCh2", false)), "progress": "", "mandatory": true})
 \t\tif bool(flags.get("heartbeatDoneCh2", false)):
 \t\t\tlist.append({"id": "ch2_leave", "label": "Rời quảng trường chuẩn bị cho sáng 19/8", "done": false, "progress": "", "mandatory": true})
 \t\treturn list

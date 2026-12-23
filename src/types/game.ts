@@ -42,7 +42,6 @@ export interface SettingsState {
   joystickSize: number; // 0.8 to 1.3
   joystickOpacity: number; // 0.35 to 0.9
   leftHanded: boolean;
-  language: 'vi' | 'en';
 }
 
 export type PortraitId =
@@ -321,6 +320,8 @@ export interface GameStateSnapshot {
   flags: GameProgressFlags;
   npcMoodOverrides?: Record<string, NpcEmotion>;
   freeRoamMode?: boolean;
+  /** Các số báo đã đọc (theo địa điểm) */
+  readNews?: RoomId[];
   lastSaveLabel: string;
   updatedAt: number;
 }

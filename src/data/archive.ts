@@ -78,8 +78,8 @@ export const ARCHIVE_DOCS: ArchiveDoc[] = [
     chapter: 2,
     title: 'Đêm 15/8/1945: Tin Nhật hoàng đầu hàng Đồng minh',
     date: '15/8/1945',
-    source: 'Đối chiếu: Đặng Việt Thủy, giaoduc.net.vn (2016)',
-    excerpt: 'Trưa 15/8/1945, Nhật hoàng Hirohito phát thanh tuyên bố chấp nhận Tuyên bố Potsdam. Tối cùng ngày, đội tuyên truyền xung phong diễn thuyết đồng thời tại ba rạp Tố Như, Quảng Lạc và Hiệp Thành.',
+    source: 'Đối chiếu: Cổng Tư liệu Văn kiện Đảng',
+    excerpt: 'Nhật hoàng tuyên bố đầu hàng Đồng minh. Tối ngày 15/8, đội tuyên truyền xung phong của Việt Minh diễn thuyết công khai ở các rạp hát lớn trong thành phố.',
     context: 'Lực lượng phát xít Nhật tại Đông Dương rơi vào trạng thái tê liệt tinh thần — thời cơ ngàn năm có một để nhân dân tự giành lấy chính quyền.'
   },
   {
@@ -125,16 +125,16 @@ export const ARCHIVE_DOCS: ArchiveDoc[] = [
     date: '16/8/1945',
     source: 'Tư liệu phỏng dựng từ bối cảnh lịch sử',
     excerpt: 'Lính Nhật đứng gác ở ngã tư mặt đờ đẫn, không còn hống hách kiểm tra như trước. Trẻ con nhặt truyền đơn rơi, người phu xe khẽ truyền tai nhau giờ họp mặt.',
-    context: 'Chính quyền thân Nhật vội dán thông cáo tổ chức mít tinh chiều 17/8 hòng vớt vát uy tín, vô tình tạo diễn đàn cho quần chúng.'
+    context: 'Chính quyền thân Nhật vội dán thông cáo tổ chức meeting chiều 17/8 hòng vớt vát uy tín, vô tình tạo diễn đàn cho quần chúng.'
   },
   {
     id: 'doc_15',
     chapter: 2,
-    title: '17/8/1945: Cuộc mít tinh bị đổi chủ tại Nhà hát Lớn',
+    title: '17/8/1945: Cuộc meeting bị đổi chủ tại Nhà hát Lớn',
     date: '17/8/1945',
-    source: 'Đối chiếu: giaoduc.net.vn (2016); TTXVN, báo Tin tức (2023)',
-    excerpt: 'Tổng hội Viên chức mở mít tinh ủng hộ chính phủ Trần Trọng Kim. Nhưng đúng lúc diễn giả cất lời, cờ đỏ sao vàng khổng lồ buông xuống từ ban công và Tiến quân ca vang dậy.',
-    context: 'Hàng vạn người đồng loạt rút cờ giấu sẵn trong áo, biến cuộc mít tinh của chính quyền cũ thành cuộc tuần hành cách mạng rầm rộ.'
+    source: 'Đối chiếu: Cổng Tư liệu Văn kiện Đảng',
+    excerpt: 'Tổng hội Viên chức tổ chức meeting tại Nhà hát Lớn. Việt Minh huy động quần chúng, biến cuộc meeting thành meeting ủng hộ Việt Minh rồi tuần hành qua các phố.',
+    context: 'Đoàn tuần hành có cờ đỏ sao vàng dẫn đầu, hô hào nhân dân tham gia khởi nghĩa.'
   },
   {
     id: 'doc_16',
@@ -148,9 +148,9 @@ export const ARCHIVE_DOCS: ArchiveDoc[] = [
   {
     id: 'doc_17',
     chapter: 3,
-    title: 'Sáng 19/8/1945: Hơn 20 vạn người hội tụ Nhà hát Lớn',
+    title: 'Sáng 19/8/1945: Đồng bào hội tụ Nhà hát Lớn',
     date: '19/8/1945',
-    source: 'Đối chiếu: Báo Nhân Dân (2025); Văn kiện Đảng toàn tập, tập 7 (mục lục)',
+    source: 'Đối chiếu: Văn kiện Đảng toàn tập, tập 7, tr. 566; Cổng Tư liệu Văn kiện Đảng',
     excerpt: 'Từ mờ sáng, dòng người từ các huyện ngoại thành mang theo gậy gộc, câu liêm, cuốc xẻng cùng công nhân, học sinh nội thành kéo về quảng trường Nhà hát Lớn.',
     context: 'Khẩu hiệu vang lên không phải trả thù mà là kỷ luật: không đánh ai, không cướp của ai, giữ chặt hàng ngũ.'
   },
@@ -168,7 +168,7 @@ export const ARCHIVE_DOCS: ArchiveDoc[] = [
     chapter: 3,
     title: 'Thái độ của quân Nhật ngày 19/8 tại Trại Bảo an binh',
     date: '19/8/1945',
-    source: 'Đối chiếu: Đại tướng Nguyễn Quyết, Báo Quân đội nhân dân (2015); Báo Nhân Dân (2025)',
+    source: 'Tư liệu phỏng dựng từ bối cảnh lịch sử',
     excerpt: 'Quân Nhật đưa xe tăng tới Trại Bảo an binh (phố Hàng Bài). Đại diện cách mạng thương lượng, thuyết phục trong khi quần chúng giữ vững hàng ngũ; đến chiều quân Nhật rút đi.',
     context: 'Đấu tranh chính trị của quần chúng đi cùng thương lượng khéo léo đã giúp ta giữ được trại mà tránh đổ máu.'
   },
@@ -177,17 +177,17 @@ export const ARCHIVE_DOCS: ArchiveDoc[] = [
     chapter: 3,
     title: 'Cuộc gọi điện lịch sử tại Phủ Khâm sai (19/8/1945)',
     date: 'Chiều 19/8/1945',
-    source: 'Đối chiếu: Báo Nhân Dân (2025)',
+    source: 'Tư liệu phỏng dựng từ bối cảnh lịch sử',
     excerpt: 'Ngay sau khi làm chủ Phủ Khâm sai Bắc Bộ (12 Ngô Quyền), cán bộ khởi nghĩa trực tiếp cầm máy điện thoại báo tin thắng lợi về các tỉnh đồng bằng Bắc Bộ.',
     context: 'Chiến thắng ở Hà Nội trở thành hiệu lệnh lan nhanh tới Huế, Sài Gòn và toàn quốc chỉ trong vài ngày.'
   },
   {
     id: 'doc_21',
     chapter: 3,
-    title: 'Đêm 19/8 và Giải phóng quân ra mắt ngày 30/8',
-    date: '19–30/8/1945',
-    source: 'Đối chiếu: Báo Nhân Dân, chuyên đề Một quảng trường lịch sử',
-    excerpt: 'Đêm 19/8, phố phường Hà Nội đỏ rực cờ sao và tiếng hát tự do. Ngày 30/8, hai chi đội Giải phóng quân từ chiến khu về ra mắt đồng bào tại Quảng trường Nhà hát Lớn.',
+    title: 'Giải phóng quân tiến vào Hà Nội',
+    date: 'Sau Cách mạng Tháng Tám',
+    source: 'Đối chiếu: Lịch sử Việt Nam, tập 10, tr. 95',
+    excerpt: 'Sau khi làm tròn sứ mạng trong Cách mạng Tháng Tám, Giải phóng quân Việt Nam tiến vào Hà Nội và duyệt binh tại quảng trường Nhà hát Lớn.',
     context: 'Từ những căn gác xép tối tăm tháng Bảy, người dân Hà Nội đã bước ra ánh sáng lịch sử.'
   },
   {
@@ -195,18 +195,18 @@ export const ARCHIVE_DOCS: ArchiveDoc[] = [
     chapter: 3,
     title: 'Sáng 2/9/1945 tại Quảng trường Ba Đình',
     date: '2/9/1945',
-    source: 'Đối chiếu: báo Sài Gòn Giải Phóng',
-    excerpt: 'Hơn 50 vạn đồng bào đủ mọi tầng lớp tập hợp theo từng khối ngay ngắn trước lễ đài gỗ dựng vội nhưng trang nghiêm dưới nắng thu Ba Đình.',
-    context: 'Chị em Phụ nữ Cứu quốc trong tà áo dài trắng đứng dưới chân kỳ đài, Thanh niên Cứu quốc nghiêm trang giữ hàng ngũ trong khoảnh khắc khai sinh nước Việt Nam Dân chủ Cộng hòa.'
+    source: 'Đối chiếu: Lịch sử Việt Nam, tập 10, tr. 23; Cổng Tư liệu Văn kiện Đảng',
+    excerpt: 'Trước hàng chục vạn đồng bào tại Quảng trường Ba Đình, Chủ tịch Hồ Chí Minh đọc bản Tuyên ngôn Độc lập.',
+    context: 'Khoảnh khắc khai sinh nước Việt Nam Dân chủ Cộng hòa.'
   },
   {
     id: 'doc_23',
     chapter: 3,
     title: 'Tuyên ngôn Độc lập (2/9/1945)',
-    date: '14 giờ, ngày 2/9/1945',
-    source: 'Hồ Chí Minh Toàn tập, Tập 4 — NXB Chính trị Quốc gia',
-    excerpt: '"Tất cả mọi người đều sinh ra có quyền bình đẳng. Tạo hóa cho họ những quyền không ai có thể xâm phạm được; trong những quyền ấy, có quyền được sống, quyền tự do và quyền mưu cầu hạnh phúc... Nước Việt Nam có quyền hưởng tự do và độc lập, và sự thật đã thành một nước tự do độc lập."',
-    context: 'Câu hỏi mộc mạc "Tôi nói đồng bào nghe rõ không?" đã xóa nhòa khoảng cách giữa lãnh tụ và hàng chục vạn người dân bình dị.'
+    date: '2/9/1945',
+    source: 'Hồ Chí Minh Toàn tập, tập 4, tr. 1–3 — NXB Chính trị quốc gia, 2011',
+    excerpt: '"Tất cả mọi người đều sinh ra bình đẳng. Tạo hóa cho họ những quyền không ai có thể xâm phạm được; trong những quyền ấy, có quyền được sống, quyền tự do và quyền mưu cầu hạnh phúc... Nước Việt Nam có quyền hưởng tự do và độc lập, và sự thực đã thành một nước tự do và độc lập."',
+    context: 'Bản Tuyên ngôn khai sinh nước Việt Nam Dân chủ Cộng hòa.'
   }
 ];
 
@@ -226,7 +226,7 @@ export const HIDDEN_SECRETS: SecretItem[] = [
   { id: 'sec_2_2', chapter: 2, title: 'Lời dặn ngầm của Chị Hạnh', location: 'Rạp hát đêm 15/8', description: 'Hỏi đúng về "chuyện sắp xảy ra" và nhận hướng dẫn không lộ tên.' },
   { id: 'sec_2_3', chapter: 2, title: 'Ánh mắt đờ đẫn của lính Nhật', location: 'Phố nội thành 16/8', description: 'Tên lính gác cầm súng nhưng tay buông thõng, hồn lạc về quê nhà.' },
   { id: 'sec_2_4', chapter: 2, title: 'Đứa trẻ nhặt truyền đơn rơi', location: 'Phố nội thành 16/8', description: 'Em nhỏ gấp tờ giấy in chữ Việt Minh làm thuyền giấy bên vỉa hè.' },
-  { id: 'sec_2_5', chapter: 2, title: 'Thông cáo mít tinh dán vội', location: 'Phố nội thành 16/8', description: 'Tờ cáo thị của Phủ Khâm sai còn ướt hồ, mép đã bị ai xé góc.' },
+  { id: 'sec_2_5', chapter: 2, title: 'Thông cáo meeting dán vội', location: 'Phố nội thành 16/8', description: 'Tờ cáo thị của Phủ Khâm sai còn ướt hồ, mép đã bị ai xé góc.' },
   { id: 'sec_2_6', chapter: 2, title: 'Tiếng thì thầm phu xe tay', location: 'Phố nội thành 16/8', description: 'Người phu xe khẽ báo tin các ngã ba đang họp kín chuẩn bị.' },
   { id: 'sec_2_7', chapter: 2, title: 'Vết dầu nhớt trên bàn tay thợ cả', location: 'Xưởng máy', description: 'Mười ngón tay chai sần của người thợ cả hai mươi năm đứng lò.' },
   { id: 'sec_2_8', chapter: 2, title: 'Tiếng cờ-lê rơi trên đe gang', location: 'Xưởng máy', description: 'Âm thanh quyết định dập lửa hai kíp lò chiều 17/8.' },
@@ -236,7 +236,7 @@ export const HIDDEN_SECRETS: SecretItem[] = [
   { id: 'sec_2_12', chapter: 2, title: 'Trang vở chép thơ yêu nước', location: 'Trường học', description: 'Mấy dòng chữ nắn nót giấu sau bìa sách giáo khoa tiếng Pháp.' },
   { id: 'sec_2_13', chapter: 2, title: 'Mảnh vải đỏ giấu trong tay áo', location: 'Nhà hát Lớn 17/8', description: 'Hơi ấm mồ hôi tay siết chặt cán cờ tre chờ hiệu lệnh.' },
   { id: 'sec_2_14', chapter: 2, title: 'Nhịp trống ngực trước giờ G', location: 'Nhà hát Lớn 17/8', description: 'Giữ trọn bình tĩnh giữa biển người đang nín thở chờ Tiến quân ca.' },
-  { id: 'sec_2_15', chapter: 2, title: 'Tấm cờ khổng lồ buông từ ban công', location: 'Nhà hát Lớn 17/8', description: 'Khoảnh khắc cuộc mít tinh đổi chủ trước hàng vạn cặp mắt.' },
+  { id: 'sec_2_15', chapter: 2, title: 'Tấm cờ khổng lồ buông từ ban công', location: 'Nhà hát Lớn 17/8', description: 'Khoảnh khắc cuộc meeting đổi chủ trước hàng vạn cặp mắt.' },
   { id: 'sec_2_16', chapter: 2, title: 'Lời dặn nghỉ ngơi đêm 17/8', location: 'Nhà hát Lớn 17/8', description: 'Chị liên lạc nhắc giữ sức cho ngày chuẩn bị cuối cùng.' },
 
   // Chương 3 (10 chi tiết ẩn)

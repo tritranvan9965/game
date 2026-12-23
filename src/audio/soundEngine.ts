@@ -790,6 +790,42 @@ class SoundEngine {
     this.ambienceLoopGain = null;
   }
 
+  /** Chuyển địa điểm: giở bản đồ, vài bước chân rồi một tiếng chốt khi đến nơi. */
+  public playMapTravel(durationMs: number) {
+    const vol = this.getSfxGain();
+    if (vol <= 0.01) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    this.playPaperRustle();
+    this.markDom('lastSfx', 'map');
+
+    const now = ctx.currentTime;
+    const end = now + durationMs / 1000;
+    const thud = (at: number, freq: number, peak: number) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, at);
+      osc.frequency.exponentialRampToValueAtTime(freq / 2, at + 0.09);
+      gain.gain.setValueAtTime(vol * peak, at);
+      gain.gain.exponentialRampToValueAtTime(0.001, at + 0.11);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(at);
+      osc.stop(at + 0.12);
+    };
+    for (let at = now + 0.14, i = 0; at < end - 0.1; at += 0.19, i++) thud(at, i % 2 ? 120 : 150, 0.5);
+
+    const bell = ctx.createOscillator();
+    const bellGain = ctx.createGain();
+    bell.type = 'sine';
+    bell.frequency.setValueAtTime(740, end);
+    bellGain.gain.setValueAtTime(vol * 0.35, end);
+    bellGain.gain.exponentialRampToValueAtTime(0.001, end + 0.45);
+    bell.connect(bellGain).connect(ctx.destination);
+    bell.start(end);
+    bell.stop(end + 0.5);
+  }
+
   public playPaperRustle() {
     const vol = this.getSfxGain();
     if (vol <= 0.01) return;

@@ -1,3 +1,4 @@
+import { useTexture } from '../engine/texturePack';
 import React from 'react';
 import { InventoryItem, PortraitId, PortraitMood } from '../types/game';
 
@@ -8,7 +9,7 @@ interface PortraitProps {
   isSpeaking?: boolean;
 }
 
-export const PortraitArt: React.FC<PortraitProps> = ({
+const DrawnPortrait: React.FC<PortraitProps> = ({
   portrait,
   mood,
   gender = 'nam',
@@ -299,7 +300,7 @@ export const PortraitArt: React.FC<PortraitProps> = ({
   );
 };
 
-export const ItemSketchArt: React.FC<{ sketchType: InventoryItem['sketchType'] }> = ({ sketchType }) => {
+const DrawnItemSketch: React.FC<{ sketchType: InventoryItem['sketchType'] }> = ({ sketchType }) => {
   return (
     <svg viewBox="0 0 48 48" className="w-11 h-11 shrink-0 bg-[#181512] border border-[#9E9382]/40" aria-hidden="true">
       {sketchType === 'leaflets' && (
@@ -370,5 +371,19 @@ export const ItemSketchArt: React.FC<{ sketchType: InventoryItem['sketchType'] }
         </g>
       )}
     </svg>
+  );
+};
+
+export const PortraitArt: React.FC<PortraitProps> = (props) => {
+  const skin = useTexture(`portraits/${props.portrait}`);
+  return skin ? <img src={skin.src} alt="" className="w-full h-full object-cover bg-[#13110F]" /> : <DrawnPortrait {...props} />;
+};
+
+export const ItemSketchArt: React.FC<{ sketchType: InventoryItem['sketchType'] }> = (props) => {
+  const skin = useTexture(`items/${props.sketchType}`);
+  return skin ? (
+    <img src={skin.src} alt="" className="w-11 h-11 shrink-0 object-contain bg-[#181512] border border-[#9E9382]/40" />
+  ) : (
+    <DrawnItemSketch {...props} />
   );
 };

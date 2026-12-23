@@ -1,3 +1,4 @@
+import { StarNote } from './StarNote';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { soundEngine } from '../audio/soundEngine';
@@ -42,7 +43,13 @@ export const DeclarationPlayer: React.FC = () => {
   const index = Math.floor(time / SECONDS_PER_PHOTO) % PHOTOS.length;
 
   return (
-    <figure className="border border-[#D49B42]/60 bg-[#14110E]">
+    <figure className="relative border border-[#D49B42]/60 bg-[#14110E]">
+      <StarNote>
+        Giọng đọc là bản đọc lại của Chủ tịch Hồ Chí Minh, thu sau năm 1954, không phải âm thanh thu tại Ba Đình ngày 2/9/1945.{' '}
+        <a href={AUDIO_PAGE} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#E8C547]">
+          Nguồn bản thu: Cổng Thông tin Chính phủ, qua Wikimedia Commons
+        </a>
+      </StarNote>
       <audio
         ref={audioRef}
         src="/assets/history/tuyen_ngon_giong_doc.mp3"
@@ -66,14 +73,6 @@ export const DeclarationPlayer: React.FC = () => {
             className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-1000 ${i === index ? 'opacity-100' : 'opacity-0'}`}
           />
         ))}
-        <a
-          href={PHOTOS[index].page}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="absolute right-0 bottom-0 bg-black/75 px-2 py-1 text-[10px] font-mono-tabular text-[#EAE2D0] underline underline-offset-2"
-        >
-          Ảnh: phạm vi công cộng · Wikimedia Commons
-        </a>
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3 px-3 py-2 border-t border-[#EAE2D0]/15">
@@ -123,12 +122,6 @@ export const DeclarationPlayer: React.FC = () => {
 
       <figcaption className="px-3 pb-2.5 text-xs leading-relaxed">
         <div className="font-semibold text-[#E8C547]">Tuyên ngôn Độc lập · {PHOTOS[index].caption}</div>
-        <div className="text-[#9E9382]">
-          Giọng đọc là bản đọc lại của Chủ tịch Hồ Chí Minh, thu sau năm 1954, không phải âm thanh thu tại Ba Đình ngày 2/9/1945.{' '}
-          <a href={AUDIO_PAGE} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#E8C547]">
-            Nguồn bản thu: Cổng Thông tin Chính phủ, qua Wikimedia Commons
-          </a>
-        </div>
       </figcaption>
     </figure>
   );

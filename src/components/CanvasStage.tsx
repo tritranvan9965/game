@@ -1,3 +1,4 @@
+import { drawCharacter, drawObject, fillTile, getTexture } from '../engine/texturePack';
 import React, { useEffect, useRef } from 'react';
 import {
   alertNearestGuard,
@@ -67,7 +68,6 @@ interface CanvasStageProps {
   settings: SettingsState;
   encounterOpen: boolean;
   joystickVec: Point;
-  touchBreathHeld: boolean;
   teleportNonce: number;
   noiseAlertNonce?: number;
   livePosRef?: React.MutableRefObject<Point>;
@@ -78,7 +78,6 @@ interface CanvasStageProps {
   onGuardCaught: (guardLabel: string) => void;
   onAutoCallGuard?: (encounterId: string, message: string) => void;
   onAmbientHint: (msg: string) => void;
-  onBreathChange: (holding: boolean, stamina: number) => void;
   onDetectionChange?: (progress01: number) => void;
   onNoiseChange?: (noiseLevel: number) => void;
   onStanceChange?: (stance: MoveStance) => void;
@@ -92,7 +91,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   settings,
   encounterOpen,
   joystickVec,
-  touchBreathHeld,
   teleportNonce,
   noiseAlertNonce = 0,
   livePosRef,
@@ -104,7 +102,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   onGuardCaught,
   onAutoCallGuard,
   onAmbientHint,
-  onBreathChange,
   onDetectionChange,
   onNoiseChange,
   onStanceChange,
@@ -116,7 +113,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const settingsRef = useRef(settings);
   const encounterOpenRef = useRef(encounterOpen);
   const joystickRef = useRef(joystickVec);
-  const touchBreathRef = useRef(touchBreathHeld);
 
   const callbacksRef = useRef({
     onPlayerPosCommit,
@@ -125,7 +121,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     onGuardCaught,
     onAutoCallGuard,
     onAmbientHint,
-    onBreathChange,
     onDetectionChange,
     onNoiseChange,
     onStanceChange,
@@ -137,7 +132,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     onGuardCaught,
     onAutoCallGuard,
     onAmbientHint,
-    onBreathChange,
     onDetectionChange,
     onNoiseChange,
     onStanceChange,
@@ -148,7 +142,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   settingsRef.current = settings;
   encounterOpenRef.current = encounterOpen;
   joystickRef.current = joystickVec;
-  touchBreathRef.current = touchBreathHeld;
 
   const introPhaseRef = useRef(introPhase);
   introPhaseRef.current = introPhase;
@@ -172,21 +165,15 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const guardsRef = useRef<GuardRuntime[]>(initGuardRuntimes(room.guards));
   const ambientNpcsRef = useRef<AmbientNpcRuntime[]>(initAmbientNpcRuntimes(room.ambientNpcs));
   const keysRef = useRef<Set<string>>(new Set());
-  const breathStaminaRef = useRef<number>(1);
   const noiseLevelRef = useRef<number>(0);
   const lastReportedNoiseRef = useRef<number>(-1);
   const noiseAlertCooldownRef = useRef<number>(0);
   const hoveredTargetIdRef = useRef<string | null>(null);
-  const lastReportedBreathRef = useRef<{ holding: boolean; pct: number }>({
-    holding: false,
-    pct: 10,
-  });
   const lastReportedStanceRef = useRef<MoveStance>('walk');
   const autoCallCooldownRef = useRef<number>(0);
   const stepAccumRef = useRef<number>(0);
   const guardStepAccumRef = useRef<number>(0);
   const caughtCooldownRef = useRef<number>(0);
-  const prevBreathHeldRef = useRef<boolean>(false);
   const prevInShadowRef = useRef<boolean>(false);
   const prevShadowRoomIdRef = useRef<string>(room.id);
   const detectionTimerRef = useRef<number>(0);
@@ -745,7 +732,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
 
       const activeSim = screenRef.current === 'playing' && !encounterOpenRef.current;
       let isMoving = false;
-      let holdingBreath = false;
       let nearestGuardDist = 9999;
       let maxWarning = 0;
 
@@ -760,7 +746,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         const keys = keysRef.current;
         const shiftHeld = keys.has('ShiftLeft') || keys.has('ShiftRight');
         const ctrlHeld = keys.has('ControlLeft') || keys.has('ControlRight');
-        holdingBreath = keys.has('Space') || touchBreathRef.current;
 
         let vx = joystickRef.current.x;
         let vy = joystickRef.current.y;
@@ -774,7 +759,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         }
 
         const mag = Math.hypot(vx, vy);
-        const wantsMove = mag > 0.1 && !holdingBreath;
+        const wantsMove = mag > 0.1;
         const wantsSprint = !ctrlHeld && shiftHeld && wantsMove;
 
         // First move using stamina availability WITHOUT draining if stationary/blocked by a wall
@@ -919,40 +904,17 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           hazardMessageCooldownRef.current = Math.max(0, hazardMessageCooldownRef.current - dt);
         }
 
-        if (holdingBreath) {
-          breathStaminaRef.current = Math.max(0, breathStaminaRef.current - dt * 0.28);
-        } else {
-          breathStaminaRef.current = Math.min(1, breathStaminaRef.current + dt * 0.35);
-        }
-
-        if (rm.isNight && rm.guards.length > 0) {
-          const pct = Math.round(breathStaminaRef.current * 10);
-          if (
-            lastReportedBreathRef.current.holding !== holdingBreath ||
-            lastReportedBreathRef.current.pct !== pct
-          ) {
-            lastReportedBreathRef.current = { holding: holdingBreath, pct };
-            callbacksRef.current.onBreathChange(holdingBreath, breathStaminaRef.current);
-          }
-        }
-
         const inShadow = isPlayerInShadow(playerPosRef.current, rm.shadows);
         if (prevShadowRoomIdRef.current !== rm.id) {
           prevShadowRoomIdRef.current = rm.id;
           prevInShadowRef.current = inShadow;
-          prevBreathHeldRef.current = holdingBreath;
         } else {
           if (rm.isNight && rm.guards.length > 0) {
-            if (holdingBreath !== prevBreathHeldRef.current) {
-              prevBreathHeldRef.current = holdingBreath;
-              soundEngine.playBreathHold(holdingBreath);
-            }
             if (inShadow !== prevInShadowRef.current) {
               prevInShadowRef.current = inShadow;
               soundEngine.playShadowSlip(inShadow);
             }
           } else {
-            prevBreathHeldRef.current = false;
             prevInShadowRef.current = inShadow;
           }
         }
@@ -1035,9 +997,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             const res = evaluateGuardDetection({
               playerPos: playerPosRef.current,
               isMoving,
-              holdingBreath,
+              // đứng yên trong bóng tối là tự nấp
+              holdingBreath: inShadow && !isMoving,
               silentHide: inCourierSafeZone,
-              breathStamina: breathStaminaRef.current,
+              breathStamina: 1,
               inShadow,
               guard: g,
               walls: rm.walls,
@@ -1187,6 +1150,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
 
       ctx.fillStyle = bgColors[rm.lightingMode];
       ctx.fillRect(0, 0, rm.width, rm.height);
+      fillTile(ctx, `floor_${rm.lightingMode}`, 0, 0, rm.width, rm.height);
 
       ctx.strokeStyle = rm.isNight ? 'rgba(234,226,208,0.06)' : 'rgba(255,246,220,0.14)';
       ctx.lineWidth = 1;
@@ -1204,6 +1168,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       }
 
       for (const wall of rm.walls) {
+        if (fillTile(ctx, rm.isNight ? 'wall_night' : 'wall_day', wall.x, wall.y, wall.w, wall.h)) continue;
         ctx.fillStyle = rm.isNight ? '#24201B' : '#574A3A';
         ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
         ctx.strokeStyle = rm.isNight ? '#6A5F52' : '#A89476';
@@ -1310,7 +1275,22 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         const cx = prop.x + prop.w / 2;
         const cy = prop.y + prop.h / 2;
 
-        if (prop.kind === 'door') {
+        const skin =
+          prop.kind === 'door' ? (prop.doorRole === 'back' ? 'door_back' : 'door_forward')
+          : prop.kind === 'save' ? 'save_lamp'
+          : prop.kind === 'flag_stack' || prop.kind === 'flagpole' ? prop.kind
+          : prop.kind === 'secret' ? 'secret_item'
+          : prop.id === 'bab_tanks' ? 'bab_tanks'
+          : null;
+        const person = prop.kind === 'npc' || prop.kind === 'ba_dinh_spot';
+        const npcSkin = prop.id.includes('chi_hanh') ? 'npc_chi_hanh' : prop.id.includes('leader') ? 'npc_leader' : 'npc_civilian_default';
+
+        if (
+          (skin && drawObject(ctx, skin, prop.x, prop.y, prop.w, prop.h)) ||
+          (person && prop.id !== 'bab_tanks' && drawCharacter(ctx, npcSkin, cx, cy))
+        ) {
+          // đã vẽ bằng texture
+        } else if (prop.kind === 'door') {
           const locked =
             (prop.requiresFlag === 'tookLeafletsCh1' && !st.flags.tookLeafletsCh1) ||
             (prop.requiresFlag === 'passedCheckpointCh1' && !st.flags.passedCheckpointCh1) ||
@@ -1622,13 +1602,15 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           }
         }
 
-        ctx.fillStyle = g.def.kind === 'mat_tham' ? '#4C4338' : '#333829';
-        ctx.beginPath();
-        ctx.arc(g.pos.x, g.pos.y, 12, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#B8251E';
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        if (!drawCharacter(ctx, `guard_${g.def.kind}`, g.pos.x, g.pos.y, { flip: Math.cos(g.facing) < 0 })) {
+          ctx.fillStyle = g.def.kind === 'mat_tham' ? '#4C4338' : '#333829';
+          ctx.beginPath();
+          ctx.arc(g.pos.x, g.pos.y, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#B8251E';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
 
         // Multi-state Guard AI indicators
         if (g.state === 'smoke_break') {
@@ -1690,6 +1672,15 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       ctx.ellipse(px, py + 14, isSprint ? 13 : 11.5, 5, 0, 0, Math.PI * 2);
       ctx.fill();
 
+      const playerSkin =
+        st.gender === 'nu' ? 'player_minh_nu_ao_dai'
+        : st.chapter === 3 && getTexture('characters/player_minh_ch3_armband') ? 'player_minh_ch3_armband'
+        : 'player_minh_nam';
+      const playerSkinned = drawCharacter(ctx, playerSkin, px + lean, py + bob + squat, {
+        flip: facing.x < -0.1,
+        step: isMoving ? (Math.sin(walkPhaseRef.current) > 0 ? 1 : 2) : 0,
+      });
+      if (!playerSkinned) {
       // Dynamic flowing scarf / ribbon / áo dài hem trail (inspired by flowing graphic-novel silhouettes)
       const trail = scarfTrailRef.current;
       const isFemale = st.gender === 'nu';
@@ -1846,14 +1837,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         }
       }
       ctx.restore();
-
-      if (holdingBreath && rm.isNight) {
-        const ringR = 14 + breathStaminaRef.current * 14;
-        ctx.strokeStyle = '#D6342A';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(px, py, ringR, 0, Math.PI * 2);
-        ctx.stroke();
       }
 
       // Vertical Sprint Stamina Bar right beside player (5s run, 10s exhausted refill, max 5s partial refill)

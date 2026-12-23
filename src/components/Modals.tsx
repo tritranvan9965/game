@@ -1,8 +1,8 @@
+import { TexturePackSection } from './TexturePackSection';
 import React, { useState } from 'react';
 import { ARCHIVE_DOCS, HIDDEN_SECRETS, INVENTORY_CATALOG } from '../data/archive';
 import { DEFAULT_SETTINGS } from '../engine/stealth';
 import { soundEngine } from '../audio/soundEngine';
-import { getLang } from '../i18n';
 import {
   GameStateSnapshot,
   SaveSlotRecord,
@@ -72,8 +72,8 @@ export const PrologueOverlay: React.FC<{
                 <div>Nhấp thẳng vào nhân vật, cánh cửa hoặc vật thể ở gần (hoặc nhấn phím Z) để tương tác.</div>
               </div>
               <div className="border border-[#EAE2D0]/20 p-3.5 bg-[#161412]">
-                <div className="font-mono-tabular text-[#D6342A] text-xs mb-1">Space Nín thở</div>
-                <div>Đứng yên trong bóng tối và giữ <strong>Space</strong> để nín thở, tránh đèn lính canh. Bị phát hiện, bạn được <strong>thoát 3 lần</strong>; lần thứ 4 sẽ bị bắt.</div>
+                <div className="font-mono-tabular text-[#D6342A] text-xs mb-1">Đứng yên để nấp</div>
+                <div>Đứng yên trong bóng tối để tránh đèn lính canh. Bị phát hiện, bạn được <strong>thoát 3 lần</strong>; lần thứ 4 sẽ bị bắt.</div>
               </div>
               <div className="border border-[#EAE2D0]/20 p-3.5 bg-[#161412]">
                 <div className="font-mono-tabular text-[#D49B42] text-xs mb-1">Esc (Tạm dừng) · M · C · I</div>
@@ -127,30 +127,7 @@ export const SettingsModal: React.FC<{
         <div className="flex-1 min-h-0 overflow-y-auto ink-scroll grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-[#1A1714] pr-1">
           {/* Left Page */}
           <div className="space-y-5 md:pr-4 md:border-r md:border-[#2C241B]/20">
-            <div>
-              <div className="font-semibold mb-2">Ngôn ngữ / Language</div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {([['vi', 'Tiếng Việt'], ['en', 'English']] as const).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={settings.language === id}
-                    onClick={() => {
-                      soundEngine.playTabSwitch();
-                      onChange({ ...settings, language: id });
-                    }}
-                    className={`px-2 py-1.5 text-xs border transition-colors ${
-                      settings.language === id
-                        ? 'bg-[#B8251E] text-[#EAE2D0] border-[#B8251E] font-semibold'
-                        : 'border-[#2C241B]/40 hover:border-[#2C241B]'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
+            <TexturePackSection />
             <div>
               <div className="font-semibold mb-2">Tốc Độ Chữ</div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -574,7 +551,7 @@ export const SaveLoadModal: React.FC<{
                 <span className="font-mono-tabular text-xs text-[#D49B42]">Ô LƯU {rec.slot}</span>
                 {rec.data && (
                   <span className="text-xs font-mono-tabular text-[#9E9382]">
-                    {new Date(rec.data.updatedAt).toLocaleString(getLang() === 'en' ? 'en-GB' : 'vi-VN')}
+                    {new Date(rec.data.updatedAt).toLocaleString('vi-VN')}
                   </span>
                 )}
               </div>

@@ -9,7 +9,7 @@ export const CHAPTER_HISTORY_ENTRIES: Record<ChapterId, ChapterHistoryEntry> = {
     timeline: [
       { date: '9/3/1945', event: 'Nhật đảo chính Pháp tại Đông Dương; thiết lập lệnh giới nghiêm khắp Hà Nội.' },
       { date: 'Tháng 3–7/1945', event: 'Nạn đói Ất Dậu cướp đi sinh mạng của khoảng 2 triệu đồng bào từ Quảng Trị trở ra.' },
-      { date: 'Cuối tháng 7/1945', event: 'Các cơ sở Việt Minh nội thành in đá và rải truyền đơn kêu gọi cứu quốc.' },
+      { date: 'Cuối tháng 7/1945', event: 'Các cơ sở Việt Minh nội thành rải truyền đơn kêu gọi cứu quốc.' },
     ],
     slides: [
       {
@@ -47,11 +47,11 @@ export const CHAPTER_HISTORY_ENTRIES: Record<ChapterId, ChapterHistoryEntry> = {
     chapter: 2,
     periodLabel: 'Chương 2 · Ngày 15/8 – 17/8/1945',
     title: 'Thời Cơ Ngàn Năm Và Quảng Trường Nhà Hát Lớn',
-    subtitle: 'Vận động quần chúng ba giới và bước ngoặt mít tinh chiều 17/8/1945',
+    subtitle: 'Vận động quần chúng ba giới và bước ngoặt meeting chiều 17/8/1945',
     timeline: [
       { date: '15/8/1945', event: 'Nhật Hoàng tuyên bố đầu hàng Đồng minh vô điều kiện; chính quyền tay sai rệu rã.' },
-      { date: '16/8/1945', event: 'Các tổ tuyên truyền tỏa về xưởng máy, chợ búa và trường học vận động quần chúng.' },
-      { date: 'Chiều 17/8/1945', event: 'Biển người tại Quảng trường Nhà hát Lớn biến cuộc mít tinh thành cuộc tuần hành ủng hộ Việt Minh.' },
+      { date: '16/8/1945', event: 'Truyền đơn, biểu ngữ kêu gọi khởi nghĩa xuất hiện khắp nơi.' },
+      { date: 'Chiều 17/8/1945', event: 'Cuộc meeting tại Nhà hát Lớn chuyển thành tuần hành ủng hộ Việt Minh.' },
     ],
     slides: [
       {
@@ -61,25 +61,25 @@ export const CHAPTER_HISTORY_ENTRIES: Record<ChapterId, ChapterHistoryEntry> = {
           credit: 'Ảnh: OSS, Lục quân Hoa Kỳ · Phạm vi công cộng · Wikimedia Commons',
           pageUrl: 'https://commons.wikimedia.org/wiki/File:1945_Vietnam_Independence_or_Death.png',
         },
-        caption: 'Vận động công nhân, tiểu thương và học sinh Hà Nội trong ngày 16/8/1945.',
+        caption: 'Vận động công nhân, tiểu thương và học sinh Hà Nội (cảnh do nhóm dựng).',
         yearLabel: 'Ngày 16/8/1945',
         detailParagraphs: [
-          'Ngay khi tin Nhật đầu hàng lan về Hà Nội đêm 15/8/1945, cục diện chính trị xoay chuyển từng giờ. Thành ủy Hà Nội xác định muốn giành chính quyền ít đổ máu, lực lượng tiên phong phải thuyết phục được sự đồng lòng của mọi tầng lớp từ thợ cơ khí, tiểu thương buôn vải đến học sinh, sinh viên.',
-          'Các cuộc vận động diễn ra không bằng sự ép buộc mà bằng lý lẽ thấu tình đạt lý: giải thích về nạn đói, bảo vệ kế sinh nhai của người buôn bán nhỏ, giữ kỷ luật ôn hòa và khơi dậy lòng tự tôn dân tộc. Chỉ trong một ngày, mạng lưới cảm tình cách mạng đã phủ khắp nội thành.',
+          'Nhật đầu hàng Đồng minh, thời cơ đến. Tối 15/8, đội tuyên truyền xung phong của Việt Minh diễn thuyết công khai ở các rạp hát lớn; ngày 16/8, truyền đơn và biểu ngữ kêu gọi khởi nghĩa xuất hiện khắp nơi.',
+          'Trong game, ba cuộc vận động ở xưởng máy, chợ và trường học là cách để người chơi trải nghiệm việc thuyết phục quần chúng bằng lý lẽ.',
         ],
       },
       {
         imagePath: '/assets/history/history_ch2_rally.jpg',
         photo: {
-          caption: 'Cuộc mít tinh tại Nhà hát Lớn Hà Nội ngày 17/8/1945.',
+          caption: 'Cuộc meeting tại Nhà hát Lớn Hà Nội ngày 17/8/1945.',
           credit: 'Ảnh: Mặt trận Việt Minh / VARCHIV · Phạm vi công cộng · Wikimedia Commons',
           pageUrl: 'https://commons.wikimedia.org/wiki/File:Rencontre_au_Grand_Op%C3%A9ra_de_Hano%C3%AF_le_17_ao%C3%BBt_1945.jpg',
         },
-        caption: 'Chiều 17/8/1945 tại Nhà hát Lớn Hà Nội — cờ đỏ sao vàng tung bay giữa biển người đồng lòng.',
+        caption: 'Chiều 17/8/1945 tại Nhà hát Lớn Hà Nội — cờ đỏ sao vàng giữa biển người.',
         yearLabel: 'Chiều 17/8/1945',
         detailParagraphs: [
-          'Chiều 17/8/1945, Tổng hội viên chức tổ chức mít tinh tại Quảng trường Nhà hát Lớn nhằm ủng hộ chính phủ Trần Trọng Kim. Nhưng ngay khi buổi lễ vừa bắt đầu, hàng vạn người dân cùng lực lượng Tự vệ cứu quốc đã chủ động tiến lên lễ đài, kéo lá cờ đỏ sao vàng cỡ lớn và biến quảng trường thành cuộc biểu dương lực lượng của Mặt trận Việt Minh.',
-          'Đoàn biểu tình sau đó đi qua các tuyến phố chính trong trật tự kỷ luật chặt chẽ. Cuộc mít tinh chiều 17/8 đã làm suy sụp hoàn toàn ý chí đối phó của bộ máy cũ, mở đường trực tiếp cho cuộc Tổng khởi nghĩa sáng 19/8/1945.',
+          'Chiều 17/8/1945, Tổng hội Viên chức tổ chức meeting tại Nhà hát Lớn. Việt Minh huy động quần chúng trong các tổ chức cứu quốc, biến cuộc meeting thành meeting ủng hộ Việt Minh.',
+          'Cuộc meeting tiếp đó thành cuộc tuần hành qua các phố, có cờ đỏ sao vàng dẫn đầu, hô hào nhân dân tham gia khởi nghĩa.',
         ],
       },
     ],
@@ -91,9 +91,9 @@ export const CHAPTER_HISTORY_ENTRIES: Record<ChapterId, ChapterHistoryEntry> = {
     title: 'Tổng Khởi Nghĩa 19/8 Và Nắng Thu Ba Đình',
     subtitle: 'Từ Phủ Khâm sai Bắc Bộ đến bản Tuyên ngôn Độc lập khai sinh nước Việt Nam mới',
     timeline: [
-      { date: 'Sáng 19/8/1945', event: 'Hơn 20 vạn đồng bào tập trung trước Nhà hát Lớn, tỏa đi chiếm các công sở trọng yếu.' },
-      { date: 'Chiều 19/8/1945', event: 'Nhân dân làm chủ Phủ Khâm sai Bắc Bộ và thuyết phục lực lượng Bảo an binh đứng về phía cách mạng.' },
-      { date: '2/9/1945', event: 'Chủ tịch Hồ Chí Minh đọc Tuyên ngôn Độc lập tại Quảng trường Ba Đình trước khoảng 50 vạn đồng bào.' },
+      { date: 'Sáng 19/8/1945', event: 'Nhân dân dự meeting ở quảng trường Nhà hát Lớn rồi tỏa đi chiếm các công sở.' },
+      { date: 'Chiều 19/8/1945', event: 'Nhân dân chiếm Phủ Khâm sai, Tòa Thị chính, trại bảo an binh và Sở Cảnh sát.' },
+      { date: '2/9/1945', event: 'Chủ tịch Hồ Chí Minh đọc Tuyên ngôn Độc lập tại Quảng trường Ba Đình trước hàng chục vạn đồng bào.' },
     ],
     slides: [
       {
@@ -106,7 +106,7 @@ export const CHAPTER_HISTORY_ENTRIES: Record<ChapterId, ChapterHistoryEntry> = {
         caption: 'Sáng và chiều 19/8/1945 — đoàn người tràn vào tiếp quản Phủ Khâm sai Bắc Bộ trong không khí hào hùng.',
         yearLabel: 'Ngày 19/8/1945',
         detailParagraphs: [
-          'Sáng 19/8/1945, hơn 20 vạn đồng bào nội thành và ngoại thành tập hợp trước Nhà hát Lớn rồi chia thành nhiều mũi tiến về Phủ Khâm sai Bắc Bộ, Trại Bảo an binh, Kho bạc và Sở Cảnh sát Trung ương. Dưới áp lực của khối đại đoàn kết và thái độ ôn hòa nhưng kiên quyết, cuộc giành chính quyền ở Hà Nội diễn ra nhanh chóng và thắng lợi trọn vẹn ngay trong ngày.',
+          'Ngày 19/8/1945, nhân dân Thủ đô kéo tới quảng trường Nhà hát Lớn dự meeting do Mặt trận Việt Minh tổ chức. Cuộc meeting nhanh chóng chuyển thành biểu tình, chiếm Phủ Khâm sai, Tòa Thị chính, trại bảo an binh, Sở Cảnh sát và các công sở. Khởi nghĩa ở Hà Nội thắng lợi.',
           'Đêm 19/8, Hà Nội rực sáng ánh đèn và sắc đỏ của cờ sao. Những người từng đi trong bóng tối cuối tháng 7 giờ đây có thể ngẩng cao đầu giữa phố phường tự do, cùng nhau giữ gìn an ninh trật tự chờ đón ngày lễ lớn nhất của dân tộc.',
         ],
       },
@@ -120,12 +120,12 @@ export const CHAPTER_HISTORY_ENTRIES: Record<ChapterId, ChapterHistoryEntry> = {
         caption: 'Sáng 2/9/1945 tại Quảng trường Ba Đình — cả đất nước lắng nghe lời Tuyên ngôn Độc lập.',
         yearLabel: 'Ngày 2/9/1945',
         detailParagraphs: [
-          'Đúng 14 giờ ngày 2/9/1945, dưới bầu trời thu trong xanh của Quảng trường Ba Đình, khoảng 50 vạn người dân đứng kín trong hàng ngũ chỉnh tề. Trên lễ đài dựng bằng gỗ mộc giản dị, Chủ tịch Hồ Chí Minh thay mặt Chính phủ lâm thời đọc bản Tuyên ngôn Độc lập, khai sinh nước Việt Nam Dân chủ Cộng hòa.',
-          'Câu hỏi giản dị mà sâu sắc "Tôi nói đồng bào nghe rõ không?" đã xóa nhòa mọi khoảng cách giữa lễ đài và biển người bên dưới. Ngọn lửa nhỏ âm ỉ dưới tro tàn của những đêm tối Hà Nội năm 1945 từ đây đã trở thành ánh sáng độc lập cho muôn thế hệ mai sau.',
+          'Ngày 2/9/1945, tại Quảng trường Ba Đình, trước hàng chục vạn đồng bào, Chủ tịch Hồ Chí Minh thay mặt Chính phủ lâm thời đọc bản Tuyên ngôn Độc lập, khai sinh nước Việt Nam Dân chủ Cộng hòa.',
+          'Ngọn lửa nhỏ âm ỉ dưới tro tàn của những đêm tối Hà Nội năm 1945 từ đây đã trở thành ánh sáng độc lập cho muôn thế hệ mai sau.',
         ],
       },
     ],
-    summaryQuote: 'Nước Việt Nam có quyền hưởng tự do và độc lập, và sự thật đã thành một nước tự do, độc lập.',
+    summaryQuote: 'Nước Việt Nam có quyền hưởng tự do và độc lập, và sự thực đã thành một nước tự do và độc lập.',
   },
 };
 

@@ -1,3 +1,4 @@
+import { drawCharacter, drawScenery } from './texturePack';
 import { AmbientNpcDef, GuardPatrol, InteractableProp, NpcEmotion, Point, RoomDef, SceneryPropDef } from '../types/game';
 
 /**
@@ -78,6 +79,7 @@ export function drawRoomScenery(
   timeSec = 0
 ): void {
   for (const item of scenery) {
+    if (drawScenery(ctx, item, isNight)) continue;
     const cx = item.x + item.w / 2;
     const cy = item.y + item.h / 2;
 
@@ -366,7 +368,10 @@ export function drawAmbientNpc(
   ctx.ellipse(pos.x, pos.y + 12, 10, 4.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  if (def.role === 'poor') {
+  const skin = def.role === 'crowd' ? 'ambient_crowd_flag' : `ambient_${def.role}`;
+  const skinned = drawCharacter(ctx, skin, pos.x + dx, pos.y + dy);
+
+  if (!skinned && def.role === 'poor') {
     ctx.fillStyle = '#4A4137';
     ctx.beginPath();
     ctx.ellipse(pos.x + dx, pos.y + 4 + dy, 8.5, 6.5, 0, 0, Math.PI * 2);
@@ -378,12 +383,14 @@ export function drawAmbientNpc(
     return;
   }
 
-  ctx.fillStyle = def.color;
-  ctx.fillRect(pos.x - 6 + dx, pos.y - 5 + dy, 12, 15);
-  ctx.fillStyle = '#EAE2D0';
-  ctx.beginPath();
-  ctx.arc(pos.x + dx, pos.y - 10 + dy, 6.5, 0, Math.PI * 2);
-  ctx.fill();
+  if (!skinned) {
+    ctx.fillStyle = def.color;
+    ctx.fillRect(pos.x - 6 + dx, pos.y - 5 + dy, 12, 15);
+    ctx.fillStyle = '#EAE2D0';
+    ctx.beginPath();
+    ctx.arc(pos.x + dx, pos.y - 10 + dy, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   if (def.emotion === 'fear') {
     // Tiny tremor lines beside head

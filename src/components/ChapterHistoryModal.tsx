@@ -80,7 +80,7 @@ export const ChapterHistoryModal: React.FC<ChapterHistoryModalProps> = ({
         <div className="flex-1 overflow-y-auto ink-scroll p-4 sm:p-6 [@media(max-height:500px)]:py-2 space-y-5">
           {entry.chapter === 3 && <DeclarationPlayer />}
 
-          {/* Archival photo with credit, or a text frame when no real photo was found */}
+          {/* Archival photo (credits are listed in Nguồn Lịch Sử), or a text frame when no real photo was found */}
           {slide.photo && !imgFailed ? (
             <figure className="border border-[#EAE2D0]/30 bg-[#14110E]">
               <div className="relative">
@@ -90,14 +90,6 @@ export const ChapterHistoryModal: React.FC<ChapterHistoryModalProps> = ({
                   onError={() => setImgFailed(true)}
                   className="w-full max-h-[52vh] [@media(max-height:500px)]:max-h-[38vh] object-contain bg-black"
                 />
-                <a
-                  href={slide.photo.pageUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="absolute right-0 bottom-0 max-w-full bg-black/75 px-2 py-1 text-[10px] font-mono-tabular text-[#EAE2D0] underline underline-offset-2"
-                >
-                  {slide.photo.credit}
-                </a>
               </div>
               <figcaption className="px-3 py-2 text-xs sm:text-sm">
                 {slide.photo.caption}

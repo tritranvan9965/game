@@ -72,7 +72,7 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
   const activeLines = useMemo(() => {
     const raw = feedbackLines ?? currentStep.lines;
     return raw.map((l) => formatText(l, gameState));
-  }, [feedbackLines, currentStep.lines, gameState, settings.language]);
+  }, [feedbackLines, currentStep.lines, gameState]);
 
   const fullCurrentLine = activeLines[lineIndex] || '';
   const delayMs = getTextDelayMs(settings.textSpeed);
@@ -374,6 +374,7 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
           {encounter.specialMode === 'knock_code' && stepId === 'knock' && (
             <div className="mt-3 pt-3 border-t border-[#EAE2D0]/15 [@media(max-height:500px)]:!mt-2 [@media(max-height:500px)]:!pt-2 flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-[#9E9382]">
+                <div className="mb-1 font-semibold text-[#E8C547]">Nhịp chị Hạnh dặn: ● ● ●  ●● — ●  (3 chậm, 2 nhanh, nghỉ, 1 nhẹ)</div>
                 {knockFeedback || 'Quan sát các dấu vết cũ trên tường ngõ chợ để tự gõ đúng nhịp.'}
               </div>
               <div className="flex flex-wrap items-center gap-3">
@@ -437,7 +438,7 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
                       onSpecialFail({
                         title: 'Giương cờ sớm trước hiệu lệnh',
                         detail: 'Bạn rút cờ quá sớm khi đội hình chưa sẵn sàng. Lính Bảo an lập tức ập tới bắt giữ và giải tán khu vực.',
-                        historicalNote: 'Chiều 17/8/1945, thắng lợi cuộc mít tinh tại Nhà hát Lớn đến từ kỷ luật chờ đúng thời điểm Tiến quân ca vang lên.',
+                        historicalNote: 'Chiều 17/8/1945, thắng lợi cuộc meeting tại Nhà hát Lớn đến từ kỷ luật chờ đúng thời điểm Tiến quân ca vang lên.',
                         hint: 'Hãy giữ chặt cán cờ trong áo, kiên nhẫn chờ lá cờ lớn buông xuống từ ban công.',
                       });
                     } else {

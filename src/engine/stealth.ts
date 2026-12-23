@@ -30,7 +30,6 @@ export const DEFAULT_SETTINGS: SettingsState = {
   joystickSize: 1,
   joystickOpacity: 0.7,
   leftHanded: false,
-  language: 'vi',
 };
 
 export function createInitialFlags(): GameProgressFlags {
@@ -567,7 +566,7 @@ const NPC_CHAT_LINES_NIGHT = [
 
 const NPC_CHAT_LINES_DAY = [
   'Tin Nhật đầu hàng thật à?',
-  'Đi mít tinh chứ anh!',
+  'Đi meeting chứ anh!',
   'Phải giữ chặt lấy cờ!',
   'Cả phố đổ ra đường rồi!',
   'Chuẩn bị biểu tình thôi!',
@@ -1482,7 +1481,7 @@ export function getActiveObjectives(state: GameStateSnapshot): ObjectiveEntry[] 
     if (f.persuadedFactory && f.persuadedMarket && f.persuadedSchool) {
       objs.push({
         id: 'ch2_rally',
-        label: 'Đến Nhà hát Lớn dự mít tinh chiều 17/8',
+        label: 'Đến Nhà hát Lớn dự meeting chiều 17/8',
         completed: f.heartbeatDoneCh2,
         mandatory: true,
       });
@@ -1737,7 +1736,7 @@ export const CHAPTER_RUMORS: Record<1 | 2 | 3, string[]> = {
   ],
   2: [
     'Tin nóng khắp phố: Nhật Bản đã đầu hàng Đồng minh! Khí thế chuẩn bị khởi nghĩa dâng cao từng giờ.',
-    'Tiểu thương Chợ Hôm rỉ tai: Chiều 17/8 có cuộc mít tinh lớn trước Quảng trường Nhà hát Lớn.',
+    'Tiểu thương Chợ Hôm rỉ tai: Chiều 17/8 có cuộc meeting lớn trước Quảng trường Nhà hát Lớn.',
     'Tin từ xưởng máy: Công nhân và sinh viên đang hẹn nhau cùng xuống đường đúng hiệu lệnh.',
   ],
   3: [

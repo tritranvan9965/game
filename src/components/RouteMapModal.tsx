@@ -1,5 +1,4 @@
-import { tr } from '../i18n';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { GameStateSnapshot, RoomId } from '../types/game';
 import { soundEngine } from '../audio/soundEngine';
 
@@ -85,6 +84,50 @@ function getNode(id: RoomId): RouteNode {
   return ROUTE_NODES.find((n) => n.id === id) ?? ROUTE_NODES[0];
 }
 
+type Pt = { x: number; y: number };
+
+/** Các điểm gấp khúc của một đoạn đường trên sơ đồ, theo đúng nét vẽ. */
+function edgePoints(edge: RouteEdgeDef): Pt[] {
+  if (!edge.customPath) return [getNode(edge.from), getNode(edge.to)];
+  const n = edge.customPath.match(/-?\d+(\.\d+)?/g)!.map(Number);
+  return n.flatMap((v, i) => (i % 2 ? [] : [{ x: v, y: n[i + 1] }]));
+}
+
+/** Đường đi ngắn nhất qua các đoạn nối, để chấm đỏ không cắt chéo sơ đồ. */
+function routePoints(from: RoomId, to: RoomId): Pt[] {
+  const queue: { id: RoomId; points: Pt[] }[] = [{ id: from, points: [getNode(from)] }];
+  const seen = new Set<RoomId>([from]);
+  while (queue.length) {
+    const cur = queue.shift()!;
+    if (cur.id === to) return cur.points;
+    for (const edge of ROUTE_EDGES) {
+      const next = edge.from === cur.id ? edge.to : edge.to === cur.id ? edge.from : null;
+      if (!next || seen.has(next)) continue;
+      seen.add(next);
+      const seg = edge.from === cur.id ? edgePoints(edge) : [...edgePoints(edge)].reverse();
+      queue.push({ id: next, points: [...cur.points, ...seg.slice(1)] });
+    }
+  }
+  return [getNode(from), getNode(to)];
+}
+
+const pathLength = (points: Pt[]) =>
+  points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - points[i].x, p.y - points[i].y), 0);
+
+function pointAt(points: Pt[], distance: number): Pt {
+  let left = distance;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (left <= len && len > 0) {
+      return { x: a.x + ((b.x - a.x) * left) / len, y: a.y + ((b.y - a.y) * left) / len };
+    }
+    left -= len;
+  }
+  return points[points.length - 1];
+}
+
 function isHubDone(id: RoomId, gameState: GameStateSnapshot): boolean {
   const f = gameState.flags;
   if (id === 'ch2_xuong_may') return f.persuadedFactory;
@@ -110,15 +153,20 @@ export const RouteMapModal: React.FC<{
   const fromNode = getNode(fromRoomId);
   const toNode = getNode(toRoomId);
 
+  // App vẽ lại liên tục và đưa vào hàm onClose mới; giữ bằng ref để hoạt cảnh không chạy lại.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
   useEffect(() => {
     if (mode !== 'transition') {
       setProgress(1);
       return;
     }
-    soundEngine.playPaperRustle();
     setProgress(0);
     const start = performance.now();
-    const duration = 950;
+    // Đường dài đi lâu hơn một chút
+    const duration = Math.min(1700, Math.max(950, pathLength(routePoints(fromRoomId, toRoomId)) * 1.7));
+    soundEngine.playMapTravel(duration);
     let raf = 0;
 
     const step = (now: number) => {
@@ -132,12 +180,12 @@ export const RouteMapModal: React.FC<{
     };
     raf = window.requestAnimationFrame(step);
 
-    const autoTimer = window.setTimeout(onClose, dateTitle ? 3100 : 2100);
+    const autoTimer = window.setTimeout(() => closeRef.current(), dateTitle ? 3100 : 2400);
     return () => {
       window.cancelAnimationFrame(raf);
       window.clearTimeout(autoTimer);
     };
-  }, [mode, fromRoomId, toRoomId, dateTitle, onClose]);
+  }, [mode, fromRoomId, toRoomId, dateTitle]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -150,8 +198,19 @@ export const RouteMapModal: React.FC<{
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const curX = fromNode.x + (toNode.x - fromNode.x) * progress;
-  const curY = fromNode.y + (toNode.y - fromNode.y) * progress;
+  const route = routePoints(fromRoomId, toRoomId);
+  const total = pathLength(route);
+  const travelled = total * (mode === 'transition' ? progress : 1);
+  const cur = pointAt(route, travelled);
+  // Đứng phía trên ô tên ở hai đầu, đi sát nét đường ở giữa
+  const lift = 19 * Math.max(0, 1 - Math.min(travelled, total - travelled) / 60);
+  const trail = [route[0]];
+  let walked = 0;
+  for (let i = 1; i < route.length; i++) {
+    walked += Math.hypot(route[i].x - route[i - 1].x, route[i].y - route[i - 1].y);
+    if (walked < travelled) trail.push(route[i]);
+  }
+  trail.push(cur);
 
   return (
     <div
@@ -286,6 +345,16 @@ export const RouteMapModal: React.FC<{
               CHƯƠNG 3 · TỔNG KHỞI NGHĨA &amp; ĐỘC LẬP (19/8 – 2/9)
             </text>
 
+            {mode === 'transition' && (
+              <polyline
+                points={trail.map((p) => `${p.x},${p.y}`).join(' ')}
+                fill="none"
+                stroke="#B8251E"
+                strokeWidth={3.5}
+                strokeLinejoin="round"
+              />
+            )}
+
             {/* Route nodes */}
             {ROUTE_NODES.map((node) => {
               const isTarget = node.id === toRoomId;
@@ -344,7 +413,6 @@ export const RouteMapModal: React.FC<{
                     y={node.y + 4}
                     textAnchor="middle"
                     // Tên tiếng Anh dài hơn: ép cho vừa ô
-                    {...(isVisited && tr(node.label).length > 16 ? { textLength: boxW - 10, lengthAdjust: 'spacingAndGlyphs' as const } : {})}
                     fill={!isVisited ? 'rgba(158,147,130,0.32)' : '#EAE2D0'}
                     fontSize="10"
                     fontWeight={isTarget ? '700' : '600'}
@@ -357,7 +425,7 @@ export const RouteMapModal: React.FC<{
             })}
 
             {/* Animated Minh position marker moving from previous location to current location */}
-            <g transform={`translate(${curX}, ${curY - 19})`}>
+            <g transform={`translate(${cur.x}, ${cur.y - lift})`}>
               <circle r="9" fill="rgba(232, 197, 71, 0.28)" />
               <circle r="5.5" fill="#B8251E" stroke="#EAE2D0" strokeWidth="1.8" />
               <rect

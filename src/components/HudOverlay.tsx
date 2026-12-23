@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Backpack, BookOpen, Map as MapIcon, Pause, SkipForward } from 'lucide-react';
+import { Backpack, BookOpen, Map as MapIcon, Pause, SkipForward, Newspaper } from 'lucide-react';
 import {
   GameStateSnapshot,
   MoveStance,
@@ -29,8 +29,6 @@ interface HudOverlayProps {
   objectives: ObjectiveEntry[];
   nearbyTarget: ActivePromptTarget | null;
   ambientToast: string | null;
-  holdingBreath: boolean;
-  breathStamina: number;
   noiseLevel?: number;
   detectionProgress?: number; // 0..1 (fills over 0.5s before an escape is spent)
   moveStance?: MoveStance;
@@ -40,9 +38,9 @@ interface HudOverlayProps {
   minimapCanvasRef?: React.RefObject<HTMLCanvasElement | null>;
   onTriggerInteract: (target: ActivePromptTarget) => void;
   onOpenPause: () => void;
+  onOpenNews: () => void;
   onSkipMap: () => void;
   onJoystickChange: (vec: Point) => void;
-  onTouchBreathChange: (held: boolean) => void;
 }
 
 export const HudOverlay: React.FC<HudOverlayProps> = ({
@@ -52,8 +50,6 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   objectives,
   nearbyTarget,
   ambientToast,
-  holdingBreath,
-  breathStamina,
   noiseLevel = 0,
   detectionProgress = 0,
   moveStance = 'walk',
@@ -63,9 +59,9 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   minimapCanvasRef,
   onTriggerInteract,
   onOpenPause,
+  onOpenNews,
   onSkipMap,
   onJoystickChange,
-  onTouchBreathChange,
 }) => {
   const joyRef = useRef<HTMLDivElement | null>(null);
   const [knobOffset, setKnobOffset] = useState<Point>({ x: 0, y: 0 });
@@ -140,11 +136,10 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
     return () => window.removeEventListener('blur', reset);
   }, []);
 
-  // The joystick and breath button unmount while a panel is open: release them
+  // The joystick and action buttons unmount while a panel is open: release them
   useEffect(() => {
     if (!encounterOpen) return;
     resetJoy();
-    onTouchBreathChange(false);
   }, [encounterOpen]);
 
   const actionClass = (on: boolean) =>
@@ -266,11 +261,28 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 {topButton('Lộ trình', MapIcon, () => tapKey('KeyM'))}
                 {topButton('Ký ức', BookOpen, () => tapKey('KeyC'))}
                 {topButton('Túi vải', Backpack, () => tapKey('KeyI'))}
+                {topButton('Báo', Newspaper, onOpenNews)}
                 {topButton('Qua map', SkipForward, onSkipMap)}
                 {topButton('Dừng', Pause, onOpenPause)}
               </div>
             ) : (
             <div className="flex items-center gap-1.5 pointer-events-auto">
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-label="Đọc báo (B)"
+                title="Đọc báo (B)"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  soundEngine.playUiClick();
+                  onOpenNews();
+                }}
+                className="flex items-center justify-center gap-1.5 px-2.5 py-2 bg-[#0B0A09]/70 text-xs text-[#EAE2D0] hover:text-[#E8C547] shrink-0"
+              >
+                <Newspaper className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">Báo</span>
+              </button>
+
               <button
                 type="button"
                 tabIndex={-1}
@@ -389,11 +401,6 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
               · Bị soi {Math.round(detectionProgress * 100)}%
             </span>
           )}
-          {room.isNight && holdingBreath && (
-            <span className="text-[#E8C547] font-semibold">
-              · Nín thở ({Math.round(breathStamina * 100)}%)
-            </span>
-          )}
         </div>
       )}
 
@@ -477,7 +484,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
               right: settings.leftHanded ? 'auto' : '16px',
               left: settings.leftHanded ? '16px' : 'auto',
             }}
-            className="absolute bottom-4 grid grid-cols-2 gap-2 pointer-events-auto"
+            className="absolute bottom-4 grid grid-cols-1 gap-2 w-36 pointer-events-auto"
           >
             <button
               type="button"
@@ -489,19 +496,9 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             </button>
             <button
               type="button"
-              onPointerDown={() => onTouchBreathChange(true)}
-              onPointerUp={() => onTouchBreathChange(false)}
-              onPointerLeave={() => onTouchBreathChange(false)}
-              onPointerCancel={() => onTouchBreathChange(false)}
-              className={actionClass(holdingBreath)}
-            >
-              Nín thở
-            </button>
-            <button
-              type="button"
               disabled={!nearbyTarget}
               onClick={() => nearbyTarget && onTriggerInteract(nearbyTarget)}
-              className="col-span-2 h-12 rounded-md bg-[#B8251E] border border-[#EAE2D0] text-sm font-bold text-[#EAE2D0] disabled:opacity-40"
+              className="h-12 rounded-md bg-[#B8251E] border border-[#EAE2D0] text-sm font-bold text-[#EAE2D0] disabled:opacity-40"
             >
               Tương tác
             </button>

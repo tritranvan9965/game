@@ -1064,7 +1064,7 @@ const SEQUENCES: Dictionary = {
 \t\t{"speaker": "Quảng trường Nhà hát Lớn · Chiều 17/8/1945", "col": [0.910, 0.773, 0.278], "line": "Hàng vạn người đứng kín mặt sân dưới ánh chiều vàng rực. Ai nấy đều nín thở chờ đợi."},
 \t\t{"speaker": "Người dân trong hàng ngũ", "col": [0.918, 0.886, 0.816], "line": "Tiếng trống ngực dồn dập khi lính Bảo an đứng dọc hàng rào. Bàn tay bạn siết chặt cán cờ giấu trong áo."},
 \t\t{"speaker": "Tiếng reo dậy đất trời", "col": [0.839, 0.204, 0.165], "line": "Một lá cờ đỏ sao vàng khổng lồ đột ngột buông xuống từ ban công Nhà hát Lớn!"},
-\t\t{"speaker": "Minh", "col": [0.910, 0.773, 0.278], "line": "Tiến quân ca vang lên khắp quảng trường. Cờ của bạn hòa vào biển cờ đỏ — cuộc mít tinh đã đổi chủ!"},
+\t\t{"speaker": "Minh", "col": [0.910, 0.773, 0.278], "line": "Tiến quân ca vang lên khắp quảng trường. Cờ của bạn hòa vào biển cờ đỏ — cuộc meeting đã đổi chủ!"},
 \t],
 \t"hoist_palace": [
 \t\t{"speaker": "Sân Phủ Khâm sai Bắc Bộ · Chiều 19/8/1945", "col": [0.910, 0.773, 0.278], "line": "Cánh cổng sắt đã mở toang. Dưới chân cột cờ cao vút, hàng ngàn ánh mắt ngước lên bầu trời thu."},
@@ -2291,7 +2291,7 @@ func _on_rally_press() -> void:
 \t\tGameState.game_over_requested.emit({
 \t\t\t"title": "Giương cờ sớm trước hiệu lệnh",
 \t\t\t"detail": "Bạn rút cờ quá sớm khi đội hình chưa sẵn sàng. Lính Bảo an lập tức ập tới bắt giữ và giải tán khu vực.",
-\t\t\t"historicalNote": "Chiều 17/8/1945, thắng lợi cuộc mít tinh tại Nhà hát Lớn đến từ kỷ luật chờ đúng thời điểm Tiến quân ca vang lên.",
+\t\t\t"historicalNote": "Chiều 17/8/1945, thắng lợi cuộc meeting tại Nhà hát Lớn đến từ kỷ luật chờ đúng thời điểm Tiến quân ca vang lên.",
 \t\t\t"hint": "Hãy giữ chặt cán cờ trong áo, kiên nhẫn chờ lá cờ lớn buông xuống từ ban công.",
 \t\t})
 \telse:
@@ -3896,12 +3896,12 @@ const HISTORY_DATA: Dictionary = {
 \t2: {
 \t\t"period": "Chương 2 · Ngày 15/8 – 17/8/1945",
 \t\t"title": "Thời Cơ Ngàn Năm Và Quảng Trường Nhà Hát Lớn",
-\t\t"subtitle": "Vận động quần chúng ba giới và bước ngoặt mít tinh chiều 17/8/1945",
+\t\t"subtitle": "Vận động quần chúng ba giới và bước ngoặt meeting chiều 17/8/1945",
 \t\t"quote": "Sức mạnh lớn nhất không nằm ở vũ khí trên tay, mà ở khoảnh khắc hàng vạn người xa lạ cùng nhìn về một lá cờ.",
 \t\t"timeline": [
 \t\t\t"15/8/1945 — Nhật Hoàng tuyên bố đầu hàng Đồng minh vô điều kiện; chính quyền tay sai rệu rã.",
 \t\t\t"16/8/1945 — Các tổ tuyên truyền tỏa về xưởng máy, chợ búa và trường học vận động quần chúng.",
-\t\t\t"Chiều 17/8/1945 — Biển người tại Quảng trường Nhà hát Lớn biến cuộc mít tinh thành tuần hành ủng hộ Việt Minh.",
+\t\t\t"Chiều 17/8/1945 — Biển người tại Quảng trường Nhà hát Lớn biến cuộc meeting thành tuần hành ủng hộ Việt Minh.",
 \t\t],
 \t\t"slides": [
 \t\t\t{
@@ -3914,7 +3914,7 @@ const HISTORY_DATA: Dictionary = {
 \t\t\t\t"img": "res://assets/history/history_ch2_rally.jpg",
 \t\t\t\t"year": "Chiều 17/8/1945",
 \t\t\t\t"caption": "Chiều 17/8/1945 tại Nhà hát Lớn Hà Nội — cờ đỏ sao vàng tung bay giữa biển người đồng lòng.",
-\t\t\t\t"text": "Chiều 17/8/1945, hàng vạn người dân cùng lực lượng Tự vệ cứu quốc chủ động tiến lên lễ đài, kéo lá cờ đỏ sao vàng cỡ lớn và biến quảng trường thành cuộc biểu dương lực lượng của Mặt trận Việt Minh.\\n\\nCuộc mít tinh làm suy sụp hoàn toàn ý chí đối phó của bộ máy cũ, mở đường trực tiếp cho ngày Tổng khởi nghĩa 19/8/1945.",
+\t\t\t\t"text": "Chiều 17/8/1945, hàng vạn người dân cùng lực lượng Tự vệ cứu quốc chủ động tiến lên lễ đài, kéo lá cờ đỏ sao vàng cỡ lớn và biến quảng trường thành cuộc biểu dương lực lượng của Mặt trận Việt Minh.\\n\\nCuộc meeting làm suy sụp hoàn toàn ý chí đối phó của bộ máy cũ, mở đường trực tiếp cho ngày Tổng khởi nghĩa 19/8/1945.",
 \t\t\t},
 \t\t],
 \t},
