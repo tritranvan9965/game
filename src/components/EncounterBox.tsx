@@ -267,7 +267,7 @@ export const EncounterBox: React.FC<EncounterBoxProps> = ({
     }
   };
 
-  const visibleChoices = currentStep.choices;
+  const visibleChoices = currentStep.choices.filter((c) => !c.gender || c.gender === gameState.gender);
 
   // Hotkeys 1, 2, 3, 4 for rapid choice selection matching the 3-button layout
   useEffect(() => {

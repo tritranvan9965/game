@@ -8,6 +8,11 @@ export function formatText(text: string, state: GameStateSnapshot): string {
     .replaceAll('{missing}', String(Math.max(0, 5 - state.flags.postedWalls.length)))
     .replaceAll('{pronoun}', isMale ? 'cậu' : 'em')
     .replaceAll('{Pronoun}', isMale ? 'Cậu' : 'Em')
+    // cách người khác gọi người chơi: anh/chị (trẻ hơn gọi), cậu/cô, thằng/con
+    .replaceAll('{anhChi}', isMale ? 'anh' : 'chị')
+    .replaceAll('{AnhChi}', isMale ? 'Anh' : 'Chị')
+    .replaceAll('{CauCo}', isMale ? 'Cậu' : 'Cô')
+    .replaceAll('{thangCon}', isMale ? 'Thằng' : 'Con')
     .replaceAll('{youthLabel}', isMale ? 'thanh niên' : 'cô gái trẻ')
     .replaceAll('{guardExcuse}', isMale ? 'thợ sửa ống nước ca đêm Nhà máy đèn Bờ Hồ' : 'đi mua thuốc cho mẹ ho ra máu')
     .replaceAll('{studentName}', isMale ? 'Anh Lâm' : 'Chị Lan')
@@ -392,7 +397,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
         mood: 'tears',
         flavorText: '* Một người đàn ông gầy trơ xương co ro sát chân tường ẩm, hơi thở thều thào.',
         lines: [
-          '"Cô... cậu ơi... làm phúc cho tôi xin miếng gì bỏ bụng... Tôi chạy đói từ Thái Bình lên theo ngả đê Phù Đổng, vợ bỏ xác ở chợ Hôm rồi..."',
+          '"{CauCo} ơi... làm phúc cho tôi xin miếng gì bỏ bụng... Tôi chạy đói từ Thái Bình lên theo ngả đê Phù Đổng, vợ bỏ xác ở chợ Hôm rồi..."',
         ],
         choices: [
           {
@@ -453,7 +458,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
             setFlags: { talkedNewsboyCh1: true },
             resultMood: 'hopeful',
             resultLines: [
-              'Cậu bé giơ tờ Đông Phát bị đục trắng cả cột giữa: "Bọn kiểm duyệt cắt hết tin người chết đói rồi, chừa mỗi bài ca ngợi Đại Đông Á! Cậu cẩn thận tên mật thám mặc áo ba đờ xuy đang dòm ngó ở ngã ba phía trước nhé."',
+              'Cậu bé giơ tờ Đông Phát bị đục trắng cả cột giữa: "Bọn kiểm duyệt cắt hết tin người chết đói rồi, chừa mỗi bài ca ngợi Đại Đông Á! {AnhChi} cẩn thận tên mật thám mặc áo ba đờ xuy đang dòm ngó ở ngã ba phía trước nhé."',
             ],
             completeEncounter: true,
           },
@@ -537,7 +542,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
             setFlags: { passedWatcherCh1: true },
             resultMood: 'neutral',
             resultLines: [
-              'Tên chỉ điểm bịt mũi lùi phắt lại: "Xì! Thằng/con khố rách bệnh hoạn! Cút ngay kẻo ám quẻ ông!" — Bạn lách qua an toàn.',
+              'Tên chỉ điểm bịt mũi lùi phắt lại: "Xì! {thangCon} khố rách bệnh hoạn! Cút ngay kẻo ám quẻ ông!" — Bạn lách qua an toàn.',
             ],
             completeEncounter: true,
           },
@@ -593,14 +598,16 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
           },
           {
             id: 'chk_male_pass',
-            label: '[Nam] Đưa giấy: "Thưa ngài, tôi bán báo dạo / thợ sửa ống nước lấy hàng ở hiệu phía Đông"',
+            gender: 'nam',
+            label: 'Đưa giấy: "Thưa ngài, tôi bán báo dạo / thợ sửa ống nước lấy hàng ở hiệu phía Đông"',
             command: 'TU_LIEU',
             requiresItem: 'item_id_card',
             nextStepId: 'male_followup',
           },
           {
             id: 'chk_female_pass',
-            label: '[Nữ] Cúi đầu: "Thưa ông, mẹ cháu ho ra máu, cháu đi mua thuốc lá xông, trong giỏ chỉ có mớ rau"',
+            gender: 'nu',
+            label: 'Cúi đầu: "Thưa ông, mẹ cháu ho ra máu, cháu đi mua thuốc lá xông, trong giỏ chỉ có mớ rau"',
             command: 'NHUN_NHUONG',
             nextStepId: 'female_followup',
           },
@@ -853,7 +860,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
         choices: [
           {
             id: 'id_correct',
-            label: 'Đáp khẽ: "Chị Hạnh / Anh Khoa sai cháu tới báo cáo công việc"',
+            label: 'Đáp khẽ: "Chị Hạnh sai cháu tới báo cáo công việc"',
             command: 'HANH_DONG',
             nextStepId: 'inspect_posters',
           },
@@ -2296,7 +2303,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
         mood: 'hopeful',
         flavorText: '* Em bé được mẹ bế trên tay, nhoẻn miệng cười toe vẫy lá cờ giấy nhỏ về phía bạn.',
         lines: [
-          '"Cháu nhà tôi cứ nhắc mãi anh/chị đã dắt cháu tìm mẹ hôm 19/8 bên thềm Bách hóa. Cảm ơn {pronoun} nhiều lắm!"',
+          '"Cháu nhà tôi cứ nhắc mãi {anhChi} đã dắt cháu tìm mẹ hôm 19/8 bên thềm Bách hóa. Cảm ơn {anhChi} nhiều lắm!"',
         ],
         choices: [
           {
@@ -2574,7 +2581,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
         mood: 'tense',
         flavorText: '* Cậu liên lạc viên thở dốc sát mép hồ nhỏ, ôm chặt tập tài liệu mật. Trong vòng 60px quanh cậu ấy là vùng an toàn tạm thời.',
         lines: [
-          '"Cứu em với... Em vừa chạy qua chốt, anh giữ hộ hai bản tư liệu này để em kịp chuyển tin về cơ sở nhé!"',
+          '"Cứu em với... Em vừa chạy qua chốt, {anhChi} giữ hộ hai bản tư liệu này để em kịp chuyển tin về cơ sở nhé!"',
         ],
         choices: [
           {

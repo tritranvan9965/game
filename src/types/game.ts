@@ -337,6 +337,8 @@ export interface EncounterChoice {
   id: string;
   label: string;
   command: 'QUAN_SAT' | 'HANH_DONG' | 'TU_LIEU' | 'NHUN_NHUONG';
+  /** Chỉ hiện với giới tính này */
+  gender?: Gender;
   requiresDoc?: string;
   requiresSecret?: string;
   requiresItem?: string;
